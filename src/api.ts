@@ -6,19 +6,21 @@ import { t } from "./i18n/index";
 import { isSafeBaseUrl, isSafeHostname } from "./security";
 
 const REQUEST_SPACING_MS = 30;   // intervalo mínimo entre arranques (~33 req/s)
-// Cross-origin (multi-sitio sin proxy): el preflight OPTIONS se cachea 24h
-// (cabecera Access-Control-Max-Age añadida en nginx), por lo que el coste
-// extra del cross-origin es mínimo y el espaciado puede igualar al local.
-const REQUEST_SPACING_CROSS_ORIGIN = 30;
+// Cross-origin (multi-sitio sin proxy): cada petición lleva su preflight
+// OPTIONS y el servidor los cuenta con el mismo rate-limit. El límite es
+// 40/s y 5000/h por IP (Caddy proxya desde 127.0.0.1, así que es global para
+// todas las pestañas y dispositivos). 60ms deja ~33 peticiones/s contando
+// GET + OPTIONS sin llegar al cubo de 40/s.
+const REQUEST_SPACING_CROSS_ORIGIN = 60;
 
 
 const PRECACHE_SPACING_MS = 100;
 
-const RATE_LOW_WATERMARK = 6;
+const RATE_LOW_WATERMARK = 4;
 
 const RATE_WAIT_CAP_MS = 30_000;
 
-const MAX_CONCURRENCY = 8;       // peticiones en vuelo simultáneas
+const MAX_CONCURRENCY = 16;      // peticiones en vuelo simultáneas
 const REQUEST_TIMEOUT_MS = 15_000;
 export const DEVICE_LABELS = { phone: "device.phone", tablet: "device.tablet", desktop: "device.desktop", desktophd: "device.desktophd", unknown: "device.unknown" };
 
@@ -90,12 +92,12 @@ export class APIClient {
 		return CACHE_PREFIX + this._baseFor(site) + ":" + (cacheKey || endpoint);
 	}
 
-	_readCache(endpoint: string, site?: string | null, allowStale = false, cacheKey?: string): any {
+	_readCache(endpoint: string, site?: string | null, allowStale = false, cacheKey?: string, ttl = CACHE_TTL_MS): any {
 		try {
 			const raw = localStorage.getItem(this._cacheKey(endpoint, site, cacheKey));
 			if (!raw) return null;
 			const { data, timestamp } = JSON.parse(raw);
-			if (!allowStale && Date.now() - timestamp > CACHE_TTL_MS) return null;
+			if (!allowStale && Date.now() - timestamp > ttl) return null;
 			return data;
 		} catch { return null; }
 	}
@@ -217,19 +219,20 @@ export class APIClient {
 		return 700 + attempt * 1000 + Math.random() * 200;
 	}
 
-	async request(endpoint: string, { retries = 2, forceRefresh = false, site, priority = "high", signal, cacheKey, method = "GET", body }: {
+	async request(endpoint: string, { retries = 2, forceRefresh = false, site, priority = "high", signal, cacheKey, cacheTTL, method = "GET", body }: {
 	retries?: number;
 	forceRefresh?: boolean;
 	site?: string | null;
 	priority?: string;
 	signal?: { cancelled: boolean } | null;
 	cacheKey?: string;
+	cacheTTL?: number;
 	method?: string;
 	body?: unknown;
 } = {}): Promise<any> {
 		const isWrite = method !== "GET";
 		if (!isWrite && !forceRefresh) {
-			const cached = this._readCache(endpoint, site, false, cacheKey);
+			const cached = this._readCache(endpoint, site, false, cacheKey, cacheTTL);
 			if (cached !== null) return cached;
 		}
 		if (signal && signal.cancelled) return null;
