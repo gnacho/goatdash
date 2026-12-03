@@ -18,6 +18,8 @@ function homeWindow() {
 	return { start, end };
 }
 
+const homeQS = (a: any, b: any) => `?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`;
+
 function buildHourlySeries(hitsData: any, start: any, end: any) {
 	const map = new Map();
 	(hitsData.hits || []).forEach((h: any) => {
@@ -80,6 +82,19 @@ function sparklineSVG(series: any) {
 }
 export const HOME_CACHE_KEY = "gc-home-cache-v1";
 
+let homeRefreshing = false;   // refresco en curso: mantener el orden visible
+let homeRenderQueued = false; // hay un render pendiente para el siguiente frame
+
+// Un solo render por frame: antes, cada tarjeta que llegaba llamaba a
+// renderHome y con 20 sitios eran 20 reordenaciones completas de la rejilla.
+// Con la pestaña oculta requestAnimationFrame no corre, así que el repintado
+// se aplaza hasta volver a ser visible, con los datos ya frescos.
+export function scheduleRenderHome() {
+	if (homeRenderQueued) return;
+	homeRenderQueued = true;
+	requestAnimationFrame(() => { homeRenderQueued = false; renderHome(); });
+}
+
 const HOME_CACHE_MAX_AGE_MS = 7 * 24 * 3600_000;
 
 function homeCacheKeyFor(e: any) { return e.isAccount ? "@" : e.cname; }
@@ -136,44 +151,94 @@ async function loadHomeInner(force = false) {
 	}));
 	renderHome();
 	const { start, end } = homeWindow();
-	await Promise.all(homeData.map((e) => loadHomeSite(e, start, end, token, force)));
-	if (!token.cancelled) homeCacheWrite();
+	// Durante el refresco las tarjetas conservan el orden visible en vez de
+	// reordenarse con cada número que llega. Al terminar se ordena una vez.
+	homeRefreshing = true;
+	try {
+		await Promise.all(homeData.map((e) => loadHomeTotal(e, start, end, token, force)));
+	} finally {
+		homeRefreshing = false;
+	}
+	if (token.cancelled) return;
+	homeCacheWrite();
+	scheduleRenderHome();
+	// Fase 2: sparkline y tendencia. Los números ya están en pantalla, así que
+	// no se espera para dar el refresco por terminado.
+	void Promise.all(homeData.flatMap((e) => {
+		const jobs: Promise<any>[] = [loadHomeTrend(e, start, end, token)];
+		if (e.status === "ready") jobs.push(loadHomeSeries(e, start, end, token));
+		return jobs;
+	})).then(() => {
+		if (token.cancelled) return;
+		homeCacheWrite();
+		scheduleRenderHome();
+	});
 }
 
-async function loadHomeSite(e: any, start: any, end: any, token: any, force: any) {
+// Fase 1: visitantes de las últimas 24h. Es lo único que bloquea el refresco
+// visible, así que con 20 sitios son 20 peticiones y no 60. Los números
+// aparecen en cuanto llega su total, sin esperar al sparkline ni a la
+// tendencia.
+async function loadHomeTotal(e: any, start: any, end: any, token: any, force: any) {
 	const site = e.isAccount ? null : e.cname;
-	const ck = (kind: any) => `s:${site || "@"}:home:${kind}`;
-	const qs = (a: any, b: any) => `?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`;
-	const pStart = new Date(start.getTime() - 24 * 3600_000);
-	const opt = (kind: any) => ({ site, cacheKey: ck(kind), forceRefresh: !!force });
-	const fire = (p: any) => p.catch((err: any) => ({ __error: err }));
 	try {
-		const [total, prev, hits] = await Promise.all([
-			fire(client.request(`/api/v0/stats/total${qs(start, end)}`, opt("total"))),
-			fire(client.request(`/api/v0/stats/total${qs(pStart, start)}`, opt("prev"))),
-			fire(client.request(`/api/v0/stats/hits${qs(start, end)}&limit=20`, opt("hits"))),
-		]);
+		const total = await client.request(`/api/v0/stats/total${homeQS(start, end)}`, {
+			site,
+			cacheKey: `s:${site || "@"}:home:total`,
+			forceRefresh: !!force,
+		});
 		if (token && token.cancelled) return;
-		for (const r of [total, prev, hits]) {
-			if (r && r.__error) {
-				if (r.__error.kind === "auth") { handleAuthError(r.__error.message); return; }
-				throw r.__error;
-			}
-		}
 		e.visitors = total.total ?? total.total_utc ?? 0;
-		e.prev = prev.total ?? prev.total_utc ?? 0;
-		e.series = buildHourlySeries(hits, start, end);
 		e.error = null;
 		e.status = "ready";
-	} catch (err) {
+		scheduleRenderHome();
+	} catch (err: any) {
 		if (token && token.cancelled) return;
+		if (err && err.kind === "auth") { handleAuthError(err.message); return; }
 		// Si ya había datos (caché pintada al instante), no la sustituimos
 		// por un error: se mantiene lo cacheado hasta que el refresco vaya.
-		if (e.status === "ready" && e.visitors !== null) { e.error = err; return; }
-		e.status = "error";
-		e.error = err;
+		if (e.status === "ready" && e.visitors !== null) { e.error = err; }
+		else { e.status = "error"; e.error = err; }
+		scheduleRenderHome();
 	}
-	renderHome();
+}
+
+// Fase 2a: serie horaria del sparkline. Se cachea 5 min (no forceRefresh):
+// el sparkline no necesita refrescarse cada minuto y así un auto-refresh de
+// 1 min gasta 20 peticiones en vez de 40. Si falla se mantiene la anterior.
+async function loadHomeSeries(e: any, start: any, end: any, token: any) {
+	const site = e.isAccount ? null : e.cname;
+	try {
+		const hits = await client.request(`/api/v0/stats/hits${homeQS(start, end)}&limit=20`, {
+			site,
+			cacheKey: `s:${site || "@"}:home:hits`,
+			cacheTTL: 300_000,
+		});
+		if (token && token.cancelled) return;
+		e.series = buildHourlySeries(hits, start, end);
+		scheduleRenderHome();
+	} catch { /* sparkline anterior */ }
+}
+
+// Total del periodo anterior para el % de tendencia. Va en una segunda fase,
+// después de que las tarjetas ya tengan número y sparkline, y no bloquea el
+// refresco. La ventana está alineada a la hora: la clave lleva la hora de fin
+// y el dato se reaprovecha durante esa hora, así que un auto-refresh cada
+// 5 min no repite estas peticiones.
+async function loadHomeTrend(e: any, start: any, end: any, token: any) {
+	if (e.status !== "ready") return;
+	const site = e.isAccount ? null : e.cname;
+	const pStart = new Date(start.getTime() - 24 * 3600_000);
+	try {
+		const prev = await client.request(`/api/v0/stats/total${homeQS(pStart, start)}`, {
+			site,
+			cacheKey: `s:${site || "@"}:home:prev:${end.toISOString()}`,
+			cacheTTL: 3600_000,
+		});
+		if (token && token.cancelled) return;
+		e.prev = prev.total ?? prev.total_utc ?? 0;
+		scheduleRenderHome();
+	} catch { /* sin periodo previo: la tendencia queda oculta */ }
 }
 export function renderHome() {
 	const grid = $("#home-grid");
@@ -181,15 +246,23 @@ export function renderHome() {
 	const q = homeQuery.trim().toLowerCase();
 	const items = homeData.filter((e) => !q || e.name.toLowerCase().includes(q) || (e.cname || "").toLowerCase().includes(q));
 	const dir = homeSort.dir === "asc" ? 1 : -1;
-	items.sort((a, b) => {
-		if (homeSort.by === "name") {
-			return dir * a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-				|| (b.visitors ?? -1) - (a.visitors ?? -1);
-		}
-		const av = a.status === "ready" ? a.visitors : -1;
-		const bv = b.status === "ready" ? b.visitors : -1;
-		return dir * (av - bv) || a.name.toLowerCase().localeCompare(b.name.toLowerCase());
-	});
+	if (homeRefreshing) {
+		// Orden actual de la rejilla: durante el refresco las tarjetas no
+		// saltan de sitio con cada número que llega. Las nuevas van al final.
+		const order = new Map([...grid.children].map((c, i) => [(c as HTMLElement).dataset.site ?? "", i]));
+		items.sort((a, b) => (order.get(a.cname || "") ?? Number.MAX_SAFE_INTEGER)
+			- (order.get(b.cname || "") ?? Number.MAX_SAFE_INTEGER));
+	} else {
+		items.sort((a, b) => {
+			if (homeSort.by === "name") {
+				return dir * a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+					|| (b.visitors ?? -1) - (a.visitors ?? -1);
+			}
+			const av = a.status === "ready" ? a.visitors : -1;
+			const bv = b.status === "ready" ? b.visitors : -1;
+			return dir * (av - bv) || a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+		});
+	}
 	if (!items.length) {
 		[...grid.children].forEach((c) => c.remove());
 		const empty = homeEmptyState(items.length, !!q, sitesFailed);
@@ -289,7 +362,9 @@ function homeCardEl(e: any) {
 			e.status = "loading";
 			renderHome();
 			const { start, end } = homeWindow();
-			loadHomeSite(e, start, end, homeToken, true);
+			loadHomeTotal(e, start, end, homeToken, true);
+			loadHomeSeries(e, start, end, homeToken);
+			loadHomeTrend(e, start, end, homeToken);
 		});
 		return card;
 	}

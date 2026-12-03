@@ -50,7 +50,11 @@ export function syncAutoRefresh() {
 	setAutoTimer(setInterval(autoRefreshTick, autoRefreshSec * 1000));
 }
 export function autoRefreshTick() {
-	if (document.hidden || dataLoading || rateTimer) return;
+	// También con la pestaña oculta: el navegador limita los timers a ~1/min,
+	// pero con intervalos de 1-5 min el dato llega al día y al volver a la
+	// pestaña no hay que esperar. El repintado del home se aplaza solo
+	// (requestAnimationFrame no corre con la pestaña oculta).
+	if (dataLoading || rateTimer) return;
 	setRefreshTick((refreshTick as number) + 1);
 	if (homeView) loadHome(true);
 	else loadData({ force: true, soft: true });
