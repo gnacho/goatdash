@@ -203,16 +203,17 @@ async function loadHomeTotal(e: any, start: any, end: any, token: any, force: an
 	}
 }
 
-// Fase 2a: serie horaria del sparkline. Se cachea 5 min (no forceRefresh):
+// Fase 2a: serie horaria del sparkline. Se cachea 6 min (no forceRefresh):
 // el sparkline no necesita refrescarse cada minuto y así un auto-refresh de
-// 1 min gasta 20 peticiones en vez de 40. Si falla se mantiene la anterior.
+// 1 min gasta 20 peticiones en vez de 40 y un auto-refresh de 5 min reusa
+// la serie. Si falla se mantiene la anterior.
 async function loadHomeSeries(e: any, start: any, end: any, token: any) {
 	const site = e.isAccount ? null : e.cname;
 	try {
 		const hits = await client.request(`/api/v0/stats/hits${homeQS(start, end)}&limit=20`, {
 			site,
 			cacheKey: `s:${site || "@"}:home:hits`,
-			cacheTTL: 300_000,
+			cacheTTL: 360_000,
 		});
 		if (token && token.cancelled) return;
 		e.series = buildHourlySeries(hits, start, end);
