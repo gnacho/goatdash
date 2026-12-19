@@ -5,7 +5,7 @@ import { endpointFor } from "../endpoints";
 import { TopListOpts } from "../types";
 import { $ } from "../dom";
 import { t } from "../i18n/index";
-import { animateNum, fmtNum } from "../util";
+import { animateNum, barPct, fmtNum } from "../util";
 import { countryNameToCode, flagFor, regionName } from "../geo";
 import { getDateRange } from "../datetime";
 import { client, currentPreset, customEnd, customStart, demoMode, highlightCode, lastDatasets, panelTotal, setHighlightCode, softTick } from "../state";
@@ -19,7 +19,16 @@ import { referrerURL } from "./ref-url";
 function externalLink(item: any, link: any) {
 	if (!link) return null;
 	const url = link(item);
-	if (!url) return null;
+	// En una lista con enlaces, la fila que no lo tiene (el tráfico directo)
+	// correría la barra y el número hacia la derecha y rompería la columna.
+	// Se reserva el mismo hueco con una copia invisible del icono (#117).
+	if (!url) {
+		const gap = document.createElement("span");
+		gap.className = "list-ext list-ext-gap";
+		gap.textContent = "↗";
+		gap.setAttribute("aria-hidden", "true");
+		return gap;
+	}
 	const a = document.createElement("a");
 	a.className = "list-ext";
 	a.href = url;
@@ -278,13 +287,21 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 		panel.appendChild(emptyEl(t(page === "hits" ? "top.noRef" : page === "toprefs" ? "ref.noData" : "detail.noData")));
 		return;
 	}
+	// Barra proporcional, igual que las filas de región de geo: el divisor es el
+	// máximo de las filas en pantalla, no el total, porque un desglose es una
+	// comparación entre sus propias filas (#117).
+	const max = Math.max(...rows.map((r: any) => r.count || 0), 1);
 	rows.slice(0, 8).forEach((r: any) => {
 		const drow = document.createElement("div");
 		drow.className = "detail-row";
 		const name = document.createElement("span"); name.className = "dname";
 		name.textContent = r.name || t("top.direct");
+		const barWrap = document.createElement("span"); barWrap.className = "list-bar-wrap";
+		const bar = document.createElement("span"); bar.className = "list-bar";
+		bar.style.width = barPct(r.count, max) + "%";
+		barWrap.appendChild(bar);
 		const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count);
-		drow.append(name, cnt);
+		drow.append(name, barWrap, cnt);
 		if (kind === "refs") {
 			const ext = externalLink(r, (x: any) => referrerURL(x));
 			if (ext) drow.appendChild(ext);
@@ -388,7 +405,7 @@ export function renderGeo(mapContainer: any, listContainer: any, stats: any, tot
 			const name = document.createElement("span"); name.className = "dname"; name.textContent = regionName(r.name);
 			const barWrap = document.createElement("span"); barWrap.className = "list-bar-wrap";
 			const bar = document.createElement("span"); bar.className = "list-bar";
-			bar.style.width = ((r.count / max) * 100) + "%";
+			bar.style.width = barPct(r.count, max) + "%";
 			barWrap.appendChild(bar);
 			const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count);
 			drow.append(name, barWrap, cnt);

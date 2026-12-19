@@ -1024,7 +1024,7 @@ body { min-height: 100vh; }
 	0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent); }
 	50% { box-shadow: 0 0 0 6px transparent; }
 }
-.region-row .list-bar-wrap { width: 56px; }
+.detail-row .list-bar-wrap { width: 56px; }
 
 /* ---------- Skeleton ---------- */
 .skeleton {
@@ -1212,6 +1212,8 @@ body { min-height: 100vh; }
 	border-radius: 5px;
 }
 .list-ext:hover { color: var(--accent); background: var(--bg-elev2); }
+/* Hueco reservado: ocupa lo mismo que el icono pero no se ve ni se pulsa. */
+.list-ext-gap { visibility: hidden; pointer-events: none; }
 .ref-groups { display: flex; flex-direction: column; }
 .ref-channel-head {
 	display: flex;
@@ -1276,9 +1278,12 @@ body { min-height: 100vh; }
 }
 .detail-back:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .detail-back:active { transform: translateY(1px); }
-.detail-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
-.detail-row .dname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.detail-row .dcount { font-family: var(--font-mono); font-size: 0.78rem; flex: none; margin-left: auto; }
+.detail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+/* El nombre absorbe el espacio sobrante para que las barras arranquen todas en
+   la misma columna: si la barra va pegada al texto, cada fila empieza en una X
+   distinta y deja de poder compararse de un vistazo (#117). */
+.detail-row .dname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-row .dcount { font-family: var(--font-mono); font-size: 0.78rem; flex: none; }
 .detail-err { color: var(--danger); font-size: 0.8rem; }
 
 /* ---------- Iconos inline (donas/listas) ---------- */
