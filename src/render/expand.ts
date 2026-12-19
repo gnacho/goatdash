@@ -44,12 +44,12 @@ export function fillExpandBody(key: any, body: any) {
 		const left = document.createElement("div");
 		left.appendChild(expandSectionTitle(t("card.referrers")));
 		const refBox = document.createElement("div");
-		renderReferrersInto(refBox, (lastDatasets.referrers || {}).items || [], demoMode ? GOATDASH_DEMO.refDetails : null, { full: true });
+		renderReferrersInto(refBox, (lastDatasets.referrers || {}).items || [], demoMode ? GOATDASH_DEMO.refDetails : null, { full: true, more: (lastDatasets.referrers || {}).more });
 		left.appendChild(refBox);
 		const right = document.createElement("div");
 		right.appendChild(expandSectionTitle(t("card.languages")));
 		const langBox = document.createElement("div");
-		renderLanguagesInto(langBox, (lastDatasets.languages || {}).items || [], { full: true });
+		renderLanguagesInto(langBox, (lastDatasets.languages || {}).items || [], { full: true, more: (lastDatasets.languages || {}).more });
 		right.appendChild(langBox);
 		cols.append(left, right);
 		body.appendChild(cols);
@@ -64,7 +64,7 @@ export function fillExpandBody(key: any, body: any) {
 		if (camps.length) {
 			body.appendChild(expandSectionTitle(t("card.campaigns")));
 			const campBox = document.createElement("div");
-			renderCampaignsInto(campBox, camps, (lastDatasets.campaigns || {}).total);
+			renderCampaignsInto(campBox, camps, (lastDatasets.campaigns || {}).total, (lastDatasets.campaigns || {}).more);
 			body.appendChild(campBox);
 		}
 		return;
@@ -77,7 +77,7 @@ export function fillExpandBody(key: any, body: any) {
 			col.appendChild(expandSectionTitle(t(labelKey)));
 			const box = document.createElement("div");
 			const ds = lastDatasets[page] || { items: [], total: 0 };
-			renderDonut(box, ds.items, { total: ds.total, page, collapse: false, iconFor: donutIconFor(page), onDrill: (item: any, idx: any) => drillDetail(page, item, idx, box) });
+			renderDonut(box, ds.items, { total: ds.total, more: ds.more, page, collapse: false, iconFor: donutIconFor(page), onDrill: (item: any, idx: any) => drillDetail(page, item, idx, box) });
 			col.appendChild(box);
 			grid.appendChild(col);
 		});
@@ -93,7 +93,7 @@ export function fillExpandBody(key: any, body: any) {
 		wrap.append(mapCol, listCol);
 		body.appendChild(wrap);
 		const ds = lastDatasets.geo || { items: [], total: 0 };
-		renderGeo(mapCol, listCol, ds.items, ds.total, demoMode ? null : client);
+		renderGeo(mapCol, listCol, ds.items, ds.total, demoMode ? null : client, ds.more);
 	}
 }
 
@@ -117,7 +117,7 @@ export async function fillExpandPages(box: any) {
 	box.appendChild(skeletonCard(200));
 	try {
 		const range = getDateRange(currentPreset, customStart, customEnd);
-		const url = endpointFor("hits", range.start, range.end).replace("limit=20", "limit=100");
+		const url = endpointFor("hits", range.start, range.end, "", 100);
 		const res = await client.request(url, { cacheKey: cacheKeyFor("hits100", currentSite) });
 		renderPagesInto(box, (res && res.hits) || [], { max: 0, more: false });
 	} catch (e: any) {

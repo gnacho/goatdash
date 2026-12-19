@@ -26,6 +26,8 @@ type I18nKey = string;
 	total?: number;
 	max?: number;
 	showAll?: boolean;
+	/** La API cortó la lista por `limit`: hay más valores que no llegaron. */
+	more?: boolean;
 	page?: string | null;
 	demoDetails?: any;
 	onRowClick?: ((item: any, row: HTMLElement) => void) | null;

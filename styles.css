@@ -1198,6 +1198,7 @@ body { min-height: 100vh; }
 .list-bar-wrap { position: relative; flex: none; width: 40px; height: 4px; border-radius: 2px; background: var(--bg-elev2); overflow: hidden; }
 .list-bar { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
 .list-action { border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.82rem; cursor: pointer; padding: 8px 0; }
+.list-note { color: var(--text-muted); font-size: 0.72rem; line-height: 1.35; padding: 8px 0 2px; }
 .list-badge {
 	flex: none;
 	font-size: 0.64rem;

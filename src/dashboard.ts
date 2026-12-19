@@ -3,7 +3,7 @@ import { initFooter } from "./footer";
 import { renderUser } from "./user";
 import { renderCampaignsDemo, renderDonutsDemo, renderGeoDemo } from "./demo";
 import { loadSiteSelector, precacheSites } from "./sites";
-import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, demoPreset, expandedPage, highlightCode, homeView, lastChartDays, lastDatasets, lastPrevHitsData, lastPrevTotalData, lastUpdatedAt, mapTransformState, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevHitsData, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setProgress, setRefreshTick, setSoftTick, setTrafficData, sitesList, softTick } from "./state";
+import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, demoPreset, expandedPage, highlightCode, homeView, lastChartDays, lastDatasets, lastPrevHitsData, lastPrevTotalData, lastUpdatedAt, mapTransformState, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevHitsData, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList, softTick } from "./state";
 import { $ } from "./dom";
 import { updateFreshness } from "./bridge/status";
 import { handleAuthError } from "./bridge/session";
@@ -132,6 +132,7 @@ export async function loadData(opts?: any) {
 		setDemoPreset(preset);
 		const built = GOATDASH_DEMO.build(preset);
 		data = built.data;
+		setPanelTotal(data.total.total_utc ?? data.total.total ?? null);
 		prevTotal = built.prevTotal;
 		setLastPrevTotalData(built.prevTotalData || null);
 		setLastPrevHitsData(built.prevHitsData || null);
@@ -139,11 +140,13 @@ export async function loadData(opts?: any) {
 		renderKPIs(data, prevTotal, group);
 		setTrafficData(data);
 		renderPagesDemo();
-		renderLanguages(data.languages.stats);
-		renderReferrers(data.toprefs ? data.toprefs.stats : [], GOATDASH_DEMO.refDetails);
+		// `more` también en demo: si la demo no recorre el mismo camino que
+		// producción, deja de servir para ver los fallos (de ahí salió #103).
+		renderLanguages(data.languages.stats, data.languages.more);
+		renderReferrers(data.toprefs ? data.toprefs.stats : [], GOATDASH_DEMO.refDetails, data.toprefs ? data.toprefs.more : false);
 		renderDonutsDemo(data);
 		renderGeoDemo(data);
-		if (data.campaigns.stats.length) { $("#campaigns-tab").hidden = false; renderCampaignsDemo(data.campaigns.stats); }
+		if (data.campaigns.stats.length) { $("#campaigns-tab").hidden = false; renderCampaignsDemo(data.campaigns.stats, data.campaigns.more); }
 		updateFreshness();
 		setDataLoading(false);
 		return;
@@ -200,6 +203,11 @@ export async function loadData(opts?: any) {
 			total: totalRes.status === "fulfilled" && !totalRes.value.__error ? totalRes.value : { total: 0 },
 			hits: hitsRes.status === "fulfilled" && !hitsRes.value.__error ? hitsRes.value : { hits: [] },
 		};
+		// Denominador de los paneles de /stats/{page}: esos endpoints NO traen
+		// `total`. Lo dice la propia API en countTotal ("mostly useful to
+		// display things like browser stats as a percentage of the total") y
+		// aclara que esas estadísticas van siempre en UTC: de ahí total_utc.
+		setPanelTotal(data.total.total_utc ?? data.total.total ?? null);
 		renderKPIs(data, null, group);
 		setTrafficData(data);
 		renderPages(data.hits.hits, data.hits.more);
@@ -217,8 +225,8 @@ export async function loadData(opts?: any) {
 		prevTotal = prevRes.status === "fulfilled" && !prevRes.value.__error ? (prevRes.value.total ?? prevRes.value.total_utc ?? null) : null;
 		setLastPrevTotalData(prevRes.status === "fulfilled" && !prevRes.value.__error ? prevRes.value : lastPrevTotalData);
 		renderKPIs(data, prevTotal, group);
-		renderLanguages(data.languages.stats);
-		renderReferrers(refRes.status === "fulfilled" && !refRes.value.__error ? refRes.value.stats : [], null);
+		renderLanguages(data.languages.stats, data.languages.more);
+		renderReferrers(refRes.status === "fulfilled" && !refRes.value.__error ? refRes.value.stats : [], null, refRes.status === "fulfilled" && !refRes.value.__error ? refRes.value.more : false);
 		setLastUpdatedAt(Date.now());
 		// lazy tiers
 		const lazy = async (key: any, refId: any, renderFn: any) => {
@@ -246,11 +254,18 @@ export async function loadData(opts?: any) {
 				const [b, s, z] = await Promise.allSettled([pBrowsers, pSystems, pSizes]);
 				if (current.cancelled) return;
 				const err = (r: any) => (r.status === "fulfilled" ? r.value.__error : r.reason);
-				if (b.status === "fulfilled" && !b.value.__error) renderDonut($("#browsers-body"), b.value.stats, { total: b.value.total, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any, idx: any) => drillDetail("browsers", item, idx) });
+				// Las donas NO usan panelTotal como denominador: medido contra la
+				// API real, las filas de browsers/systems/sizes suman MÁS que
+				// total_utc (372 vs 362 en un sitio de prueba), porque un mismo
+				// visitante cuenta en dos navegadores en días distintos. Con ese
+				// denominador el anillo pasaría del 100% y quedaría descuadrado,
+				// así que se mantiene la suma de las filas y el truncado se avisa
+				// aparte con `more`.
+				if (b.status === "fulfilled" && !b.value.__error) renderDonut($("#browsers-body"), b.value.stats, { more: b.value.more, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any, idx: any) => drillDetail("browsers", item, idx) });
 				else renderDonutErr("browsers", err(b));
-				if (s.status === "fulfilled" && !s.value.__error) renderDonut($("#systems-body"), s.value.stats, { total: s.value.total, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any, idx: any) => drillDetail("systems", item, idx) });
+				if (s.status === "fulfilled" && !s.value.__error) renderDonut($("#systems-body"), s.value.stats, { more: s.value.more, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any, idx: any) => drillDetail("systems", item, idx) });
 				else renderDonutErr("systems", err(s));
-				if (z.status === "fulfilled" && !z.value.__error) renderDonut($("#sizes-body"), z.value.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name) })), { total: z.value.total, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any, idx: any) => drillDetail("sizes", item, idx) });
+				if (z.status === "fulfilled" && !z.value.__error) renderDonut($("#sizes-body"), z.value.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name) })), { more: z.value.more, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any, idx: any) => drillDetail("sizes", item, idx) });
 				else renderDonutErr("sizes", err(z));
 			}),
 
@@ -262,7 +277,7 @@ export async function loadData(opts?: any) {
 					if (loc.__error.kind === "auth") return handleAuthError(loc.__error.message);
 					throw loc.__error;
 				}
-				renderGeo($("#geo-map-body"), $("#geo-list-body"), loc.stats, loc.total, client);
+				renderGeo($("#geo-map-body"), $("#geo-list-body"), loc.stats, panelTotal, client, loc.more);
 			}),
 
 			lazy("campaigns", "#content-card", async () => {
@@ -277,7 +292,7 @@ export async function loadData(opts?: any) {
 				}
 				if (camps.stats && camps.stats.length) {
 					tab.hidden = false;
-					renderCampaignsInto(body, camps.stats, camps.total);
+					renderCampaignsInto(body, camps.stats, panelTotal, camps.more);
 				} else if (body) {
 					body.innerHTML = "";
 				}

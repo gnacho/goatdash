@@ -8,7 +8,7 @@ import { t } from "../i18n/index";
 import { animateNum, fmtNum, tween } from "../util";
 import { countryNameToCode, flagFor, regionName } from "../geo";
 import { getDateRange } from "../datetime";
-import { client, currentPreset, customEnd, customStart, demoMode, highlightCode, lastDatasets, setHighlightCode, softTick } from "../state";
+import { client, currentPreset, customEnd, customStart, demoMode, highlightCode, lastDatasets, panelTotal, setHighlightCode, softTick } from "../state";
 import { clearTooltips, emptyEl, refEmptyEl } from "./cards";
 import { renderWorldMap } from "./worldmap";
 import { activatePanelTab } from "./tabs";
@@ -76,7 +76,7 @@ function renderAllRows(items: any, opts: any) {
 	});
 	return frag;
 }
-export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, page, demoDetails, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
+export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, more = false, page, demoDetails, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
 		// En refresco en caliente con los mismos datos (mismo idioma, items y
 		// conteos) no se toca el DOM: evita el parpadeo de la lista.
 		// La tarjeta pinta como mucho `max` filas. "Ver todo" marca el
@@ -84,7 +84,7 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 		// vuelva a plegar la lista que el usuario acaba de abrir.
 		const expandedAll = container._expandedAll === true;
 		const shown = items && max && !expandedAll ? items.slice(0, max) : items;
-		const topKey = currentLang() + "|" + String(total || 0) + "|" + (expandedAll ? "all|" : "") + (shown || []).map((i: any) => formatName(i) + "=" + count(i)).join(",");
+		const topKey = currentLang() + "|" + String(total || 0) + "|" + (more ? "more|" : "") + (expandedAll ? "all|" : "") + (shown || []).map((i: any) => formatName(i) + "=" + count(i)).join(",");
 		if (softTick && container._softKey === topKey) return;
 		container._softKey = topKey;
 
@@ -177,19 +177,33 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 			});
 			container.appendChild(btn);
 		}
+		// La API corta en `limit` filas (tope 100 en /api/v0/stats/{page}): sin
+		// avisar, la tarjeta parecería la lista completa y los porcentajes
+		// dejarían fuera lo que no llegó.
+		if (more) container.appendChild(truncatedNote(items.length));
 	}
 
-export function renderReferrers(stats: any, demoDetails: any) {
-	renderReferrersInto($("#referrers-body"), stats, demoDetails);
+export function truncatedNote(n: number) {
+	const note = document.createElement("div");
+	note.className = "list-note";
+	note.textContent = t("top.truncated", { n: fmtNum(n) });
+	return note;
 }
-export function renderReferrersInto(body: any, stats: any, demoDetails: any, { full = false } = {}) {
-	const refKey = currentLang() + "|" + (stats || []).map((s: any) => (s.ref_scheme || "o") + (s.name || "") + "=" + s.count).join(",");
+
+export function renderReferrers(stats: any, demoDetails: any, more?: boolean) {
+	renderReferrersInto($("#referrers-body"), stats, demoDetails, { more });
+}
+export function renderReferrersInto(body: any, stats: any, demoDetails: any, { full = false, more = false }: { full?: boolean; more?: boolean } = {}) {
+	const refKey = currentLang() + "|" + (more ? "more|" : "") + (stats || []).map((s: any) => (s.ref_scheme || "o") + (s.name || "") + "=" + s.count).join(",");
 	if (softTick && body._softKey === refKey) return;
 	body._softKey = refKey;
 	body.innerHTML = "";
-	lastDatasets.referrers = { items: stats || [], total: (stats || []).reduce((a: any, s: any) => a + s.count, 0) };
+	const refTotal = panelTotal ?? (stats || []).reduce((a: any, s: any) => a + s.count, 0);
+	lastDatasets.referrers = { items: stats || [], total: refTotal, more };
 	if (!stats || !stats.length) { body.appendChild(refEmptyEl()); return; }
-	const total = stats.reduce((a: any, s: any) => a + s.count, 0);
+	// Igual que el resto de listas: el porcentaje es sobre el total de
+	// visitantes, no sobre la suma de lo que devolvió la API (ver panelTotal).
+	const total = refTotal;
 	const channels = [
 		{ key: "direct", scheme: "o" },
 		{ key: "search", scheme: "g" },
@@ -226,6 +240,9 @@ export function renderReferrersInto(body: any, stats: any, demoDetails: any, { f
 		});
 	});
 	body.appendChild(wrap);
+	// Una sola nota para toda la tarjeta: la lista viene de UNA respuesta
+	// recortada, no una por canal.
+	if (more) body.appendChild(truncatedNote(stats.length));
 }
 export async function toggleDetail(row: any, page: any, itemId: any, label: any, { demo, kind }: { demo?: any; kind?: string }) {
 	const existing = row.querySelector(".detail-panel");
@@ -244,7 +261,7 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 	} else if (client) {
 		try {
 			const range = getDateRange(currentPreset, customStart, customEnd);
-			const url = endpointFor(page, range.start, range.end, `&limit=10`);
+			const url = endpointFor(page, range.start, range.end, "", 10);
 			const path = `/api/v0/stats/${page}/${encodeURIComponent(itemId)}${url.slice(url.indexOf("?"))}`;
 			const res = await client.request(path);
 			rows = kind === "stats" ? res.stats : res.refs;
@@ -276,13 +293,16 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 		panel.appendChild(drow);
 	});
 }
-export function renderGeo(mapContainer: any, listContainer: any, stats: any, total: any, clientOrDemo: any) {
-	const geoKey = currentLang() + "|" + String(total || 0) + "|" + (stats || []).map((s: any) => (s.name || "") + "=" + (s.count ?? s.count_unique ?? 0)).join(",");
+export function renderGeo(mapContainer: any, listContainer: any, stats: any, totalArg: any, clientOrDemo: any, more?: boolean) {
+	// /api/v0/stats/locations no devuelve `total`: el denominador es el total de
+	// visitantes (panelTotal) y, si no hay, la suma de las filas recibidas.
+	const total = totalArg ?? panelTotal ?? (stats || []).reduce((a: any, s: any) => a + (s.count ?? s.count_unique ?? 0), 0);
+	const geoKey = currentLang() + "|" + String(total || 0) + "|" + (more ? "more|" : "") + (stats || []).map((s: any) => (s.name || "") + "=" + (s.count ?? s.count_unique ?? 0)).join(",");
 	if (softTick && mapContainer._softKey === geoKey) return;
 	mapContainer._softKey = geoKey;
 	mapContainer.innerHTML = "";
 	listContainer.innerHTML = "";
-	lastDatasets.geo = { items: stats || [], total };
+	lastDatasets.geo = { items: stats || [], total, more };
 
 	function openCountry(name: any, fromMap: any) {
 		if (!clientOrDemo && !demoMode) return;
@@ -345,7 +365,7 @@ export function renderGeo(mapContainer: any, listContainer: any, stats: any, tot
 		} else if (client) {
 			try {
 				const range = getDateRange(currentPreset, customStart, customEnd);
-				const url = endpointFor("locations", range.start, range.end, "&limit=20");
+				const url = endpointFor("locations", range.start, range.end, "", 100);
 				const path = `/api/v0/stats/locations/${encodeURIComponent(item.id || item.name)}${url.slice(url.indexOf("?"))}`;
 				const res = await client.request(path);
 				rows = res.stats || [];
@@ -385,6 +405,7 @@ export function renderGeo(mapContainer: any, listContainer: any, stats: any, tot
 	const listItems = (stats || []).map((s: any) => ({ ...s }));
 	renderTopList(listContainer, listItems, {
 		total,
+		more,
 		prefix: (i: any) => flagFor(i.name),
 		page: "locations",
 		onRowClick: (item: any, row: any) => openCountry(item.name, false),
