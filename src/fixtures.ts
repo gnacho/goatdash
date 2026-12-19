@@ -87,6 +87,17 @@ window.GOATDASH_DEMO = (() => {
 		{ name: "", count: 210, ref_scheme: "o" },
 	];
 
+	// La API devuelve TODAS las visitas en toprefs, incluidas las directas (fila
+	// con nombre vacío y ref_scheme "o"), así que la lista suma casi el total de
+	// visitantes. Con los conteos fijos de arriba la demo sumaba un 7,6% del
+	// total y las referencias parecían residuales. El tráfico directo absorbe la
+	// diferencia, que es justo lo que pasa en un sitio real.
+	const mkTopRefs = (visitors: number): Array<NamedCount & { ref_scheme: string }> => {
+		const named = DEMO_TOPREFS.filter((r) => r.name);
+		const rest = named.reduce((a, r) => a + r.count, 0);
+		return [...named, { name: "", count: Math.max(visitors - rest, 0), ref_scheme: "o" }];
+	};
+
 	const DEMO_REF_DETAILS: Record<string, Array<{ name: string; count: number }>> = {
 		"news.ycombinator.com": [ { name: "/", count: 142 }, { name: "/blog/self-hosting-analytics", count: 89 } ],
 		"twitter.com": [ { name: "/", count: 60 }, { name: "/pricing", count: 27 } ],
@@ -294,9 +305,14 @@ window.GOATDASH_DEMO = (() => {
 				// contra la API real). Inventarlo aquí hacía que la demo pintara
 				// porcentajes de geo que producción dejaba en blanco.
 				locations: { stats: mkStats(DEMO_COUNTRIES, visitors) },
-				languages: { stats: mkStats(WEIGHTS.languages, pageviews) },
+				// Idiomas sobre VISITANTES, no páginas vistas: el porcentaje de
+				// estas tarjetas se calcula contra el total de visitantes, y
+				// construirlas sobre una base mayor hacía que la lista de la demo
+				// sumara el 125%. En la API real estas filas suman apenas un poco
+				// más que total_utc (medido: 372 frente a 362).
+				languages: { stats: mkStats(WEIGHTS.languages, visitors) },
 				campaigns: { stats: mkStats(WEIGHTS.campaigns, Math.round(visitors * 0.15)) },
-				toprefs: { stats: DEMO_TOPREFS, more: false },
+				toprefs: { stats: mkTopRefs(visitors), more: false },
 			},
 			prevTotal: prevVisitors,
 			prevTotalData: { total: prevVisitors, total_utc: prevVisitors, stats: prevTotalStats },

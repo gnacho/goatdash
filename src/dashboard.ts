@@ -140,11 +140,13 @@ export async function loadData(opts?: any) {
 		renderKPIs(data, prevTotal, group);
 		setTrafficData(data);
 		renderPagesDemo();
-		renderLanguages(data.languages.stats);
-		renderReferrers(data.toprefs ? data.toprefs.stats : [], GOATDASH_DEMO.refDetails);
+		// `more` también en demo: si la demo no recorre el mismo camino que
+		// producción, deja de servir para ver los fallos (de ahí salió #103).
+		renderLanguages(data.languages.stats, data.languages.more);
+		renderReferrers(data.toprefs ? data.toprefs.stats : [], GOATDASH_DEMO.refDetails, data.toprefs ? data.toprefs.more : false);
 		renderDonutsDemo(data);
 		renderGeoDemo(data);
-		if (data.campaigns.stats.length) { $("#campaigns-tab").hidden = false; renderCampaignsDemo(data.campaigns.stats); }
+		if (data.campaigns.stats.length) { $("#campaigns-tab").hidden = false; renderCampaignsDemo(data.campaigns.stats, data.campaigns.more); }
 		updateFreshness();
 		setDataLoading(false);
 		return;
