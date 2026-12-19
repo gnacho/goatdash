@@ -1005,19 +1005,6 @@ body { min-height: 100vh; }
 .trend-up { color: var(--success); }
 .trend-down { color: var(--danger); }
 
-/* KPI clicables (fijan la métrica del gráfico de tráfico) */
-.kpi-clickable {
-	cursor: pointer;
-	transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
-}
-.kpi-clickable:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.kpi-clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.kpi-active {
-	border-color: var(--accent);
-	box-shadow: inset 0 0 0 1px var(--accent);
-}
-.kpi-active .kpi-label { color: var(--accent); }
-
 /* KPI "última hora": punto verde pulsante (la regla global de
    prefers-reduced-motion ya anula la animación). */
 .live-dot {

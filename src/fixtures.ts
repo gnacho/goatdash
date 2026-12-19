@@ -238,7 +238,6 @@ window.GOATDASH_DEMO = (() => {
 	function buildDemoData(preset: string) {
 		const meta = demoRangeMeta(preset);
 		const visitors = meta.visitors;
-		const pageviews = Math.round(visitors * 1.25);
 
 		// Serie temporal siempre diaria salvo "Hoy"/realtime (horaria): la
 		// agregación a semana/mes la hace el cliente (buildTrafficSeries), igual
@@ -262,7 +261,7 @@ window.GOATDASH_DEMO = (() => {
 			});
 		};
 
-		const hits = distributeByWeight(DEMO_PATHS, pageviews).map((p, i) => ({
+		const hits = distributeByWeight(DEMO_PATHS, visitors).map((p, i) => ({
 			path: p.path,
 			title: p.title,
 			path_id: 1001 + i,
@@ -286,18 +285,19 @@ window.GOATDASH_DEMO = (() => {
 		}));
 
 		// Serie del PERIODO ANTERIOR (misma longitud, base algo menor) para la
-		// comparativa de la gráfica: total con stats (visitantes) y un hit
-		// sintético con la serie diaria/horaria (páginas vistas).
+		// comparativa de la gráfica, que sale de stats/total.
 		const prevVisitors = meta.prev;
-		const prevPageviews = Math.round(prevVisitors * 1.25);
 		const prevRaw = meta.group === "hour" ? demoHourlyShape() : demoDailyShape(meta.days, 66);
 		const prevTotalStats = scaleSeries(prevRaw, prevVisitors);
-		const prevHitsSeries = scaleSeries(prevRaw, prevPageviews);
 
 		return {
 			data: {
 				total: { total: visitors, total_utc: visitors, total_events: totalEvents, stats: totalStats },
-				hits: { hits, total: pageviews, more: false },
+				// `total` de /stats/hits = visitantes de las filas devueltas, no
+				// páginas vistas: GoatCounter suma una visita por sesión y ruta
+				// (cron/hit_count.go, `if h.FirstVisit { v.total += 1 }`), así
+				// que la suma de todas las rutas iguala el total del sitio.
+				hits: { hits, total: visitors, more: false },
 				browsers: { stats: mkStats(WEIGHTS.browsers, visitors) },
 				systems: { stats: mkStats(WEIGHTS.systems, visitors) },
 				sizes: { stats: mkStats(WEIGHTS.sizes, visitors) },
@@ -316,7 +316,6 @@ window.GOATDASH_DEMO = (() => {
 			},
 			prevTotal: prevVisitors,
 			prevTotalData: { total: prevVisitors, total_utc: prevVisitors, stats: prevTotalStats },
-			prevHitsData: { hits: [{ path: "/", stats: prevHitsSeries }], total: prevPageviews, more: false },
 		};
 	}
 

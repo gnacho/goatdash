@@ -1,13 +1,11 @@
 // Traffic chart: axes, hover overlay, hot reuse between refreshes.
-import { chartAnimState, chartCompare, chartMetric, currentPreset, lastChartData, lastKPIArgs, lastPrevHitsData, lastPrevTotalData, setChartAnimState, setChartMetric, setLastKPIArgs } from "../state";
-import { ensurePrevHitsData } from "../params";
+import { chartAnimState, chartCompare, currentPreset, lastChartData, lastChartDays, lastPrevTotalData, setChartAnimState } from "../state";
 import { Kpi } from "../types";
 import { $ } from "../dom";
-import { safeStore } from "../settings";
 import { t } from "../i18n/index";
 import { animateNum, fmtNum, fmtPct, monotoneArea, monotoneLine, tween } from "../util";
 import { formatTooltipDate, formatXTick, lastHourVisitors, presetLabel } from "../datetime";
-import { buildTotalSeries, buildTrafficSeries, effectiveGroup, metricSeries } from "../series";
+import { buildTotalSeries, effectiveGroup, metricSeries } from "../series";
 import { clearTooltips, emptyEl, showTooltip } from "./cards";
 import type { TooltipPart } from "./cards";
 import { getChartTooltipPosition } from "./chart-tooltip";
@@ -19,27 +17,13 @@ export function refreshTrafficChart() {
 }
 export function updateTrafficHead() {
 	const h = $("#traffic-title");
-	if (h) h.textContent = t("card.traffic." + chartMetric);
+	if (h) h.textContent = t("card.traffic");
 	updateCompareUI();
-}
-// Named `selectChartMetric`, not `setChartMetric`: this wrapper used to share
-// the setter's name, so the call below resolved to this very function instead
-// of the state setter and recursed until the stack blew up, which left the
-// pageviews chart unreachable. The distinct name keeps that impossible.
-export function selectChartMetric(metric: any) {
-	if (metric !== "visitors" && metric !== "pageviews") return;
-	setChartMetric(metric);
-	safeStore("gd.chartMetric", chartMetric);
-	refreshTrafficChart();
-	if (lastKPIArgs) renderKPIs(...lastKPIArgs);
 }
 
 export function renderKPIs(data: any, prevTotal: any, group: any) {
-	setLastKPIArgs([data, prevTotal, group]);
 	const grid = $("#grid-kpis") as HTMLElement;
 	const totalNum = data.total.total ?? data.total.total_utc ?? 0;
-	const series = buildTrafficSeries(data.hits, group);
-	const pageviewSum = series.reduce((a, s) => a + s.count, 0);
 	let trend: number | null = null;
 	if (prevTotal !== null && prevTotal !== undefined) {
 		if (prevTotal === 0 && totalNum > 0) trend = 100;
@@ -51,14 +35,23 @@ export function renderKPIs(data: any, prevTotal: any, group: any) {
 		top = { name: sorted[0].path || "/", count: sorted[0].count || 0 };
 	}
 
-	// Ratio vistas/visita con los totales ya cargados (guard div/0).
-	const perVisit = totalNum > 0 ? (pageviewSum / totalNum).toFixed(1) : null;
+	// Media por día del rango. Es exacta: sale del total del sitio, no de la
+	// lista de rutas, que la API recorta.
+	const days = Math.max(lastChartDays || 1, 1);
+	const perDay = Math.round(totalNum / days);
+
+	// "Rutas rastreadas" cuenta las filas recibidas, y /api/v0/stats/hits
+	// devuelve como mucho las que pida `limit`. Cuando el servidor avisa de que
+	// hay más (`more`), la cifra es un suelo y se dice: en la instancia real hay
+	// sitios con 2344 rutas distintas, así que un "20" a secas era falso.
+	const pathRows = (data.hits.hits || []).length;
+	const pathsCapped = !!data.hits.more;
 
 	const kpis: Kpi[] = [
-		{ label: t("kpi.visitors"), value: fmtNum(totalNum), num: totalNum, sub: `${trend !== null ? fmtPct(trend) + " " : ""}${t("kpi.vsPrev")} ${presetLabel(currentPreset)}`, trend, metric: "visitors" },
-		{ label: t("kpi.pageviews"), value: fmtNum(pageviewSum), num: pageviewSum, sub: presetLabel(currentPreset) + (perVisit !== null ? ` · ${perVisit} ${t("kpi.perVisit")}` : ""), metric: "pageviews" },
+		{ label: t("kpi.visits"), value: fmtNum(totalNum), num: totalNum, sub: `${trend !== null ? fmtPct(trend) + " " : ""}${t("kpi.vsPrev")} ${presetLabel(currentPreset)}`, trend },
+		{ label: t("kpi.perDay"), value: fmtNum(perDay), num: perDay, sub: `${t("kpi.perDaySub")} · ${presetLabel(currentPreset)}` },
 		{ label: t("kpi.toppage"), value: top.name, string: true, sub: t("kpi.hits", { n: fmtNum(top.count) }) },
-		{ label: t("kpi.paths"), value: fmtNum((data.hits.hits || []).length), num: (data.hits.hits || []).length, sub: t("kpi.distinct") },
+		{ label: t("kpi.paths"), value: (pathsCapped ? "≥ " : "") + fmtNum(pathRows), num: pathRows, sub: t(pathsCapped ? "kpi.distinctCapped" : "kpi.distinct") },
 		{ label: t("kpi.events"), value: fmtNum(data.total.total_events ?? 0), num: data.total.total_events ?? 0, sub: presetLabel(currentPreset) },
 		{ label: t("kpi.lastHour"), value: lastHourVisitors(data.total), num: Number(lastHourVisitors(data.total)) || 0, sub: t("kpi.lastHourSub"), live: true },
 	];
@@ -85,7 +78,6 @@ export function renderKPIs(data: any, prevTotal: any, group: any) {
 			} else {
 				sub.textContent = k.sub;
 			}
-			if (k.metric) card.classList.toggle("kpi-active", chartMetric === k.metric);
 		});
 		return;
 	}
@@ -117,30 +109,11 @@ export function renderKPIs(data: any, prevTotal: any, group: any) {
 			sub.textContent = k.sub;
 		}
 		el.append(label, val, sub);
-		if (k.metric) {
-			// KPI → métrica del gráfico de tráfico (botón real, accesible).
-			el.classList.add("kpi-clickable");
-			el.setAttribute("role", "button");
-			el.tabIndex = 0;
-			const on = chartMetric === k.metric;
-			el.classList.toggle("kpi-active", on);
-			el.setAttribute("aria-pressed", String(on));
-			const act = () => selectChartMetric(k.metric);
-			el.addEventListener("click", act);
-			el.addEventListener("keydown", (e) => {
-				if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); }
-			});
-		}
 		grid.appendChild(el);
 	});
 }
 
 function comparePrevSeries(group: any) {
-	if (chartMetric === "pageviews") {
-		if (lastPrevHitsData) return buildTrafficSeries(lastPrevHitsData, group);
-		ensurePrevHitsData();
-		return null;
-	}
 	return lastPrevTotalData ? buildTotalSeries(lastPrevTotalData, group) : null;
 }
 
@@ -371,7 +344,7 @@ function renderTrafficChart(data: any, group: any) {
 		const parts: TooltipPart[] = [
 			{ text: formatTooltipDate(s.ts, h.group), className: "tt-date", tag: "div" },
 			{ text: fmtNum(s.count), className: "tt-num" },
-			` ${t(chartMetric === "pageviews" ? "kpi.pageviews" : "kpi.visitors")}`,
+			` ${t("kpi.visits")}`,
 		];
 		const pv = h.prevAt(best);
 		if (pv) parts.push({ br: true }, { text: fmtNum(pv.count), className: "tt-num" }, ` ${t("chart.previous")}`);

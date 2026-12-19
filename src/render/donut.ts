@@ -90,7 +90,7 @@ export function renderDonut(container: any, items: any, { total, page, onDrill, 
 		const centerNum = document.createElement("span");
 		centerNum.textContent = fmtNum(totalCount);
 		const centerLabel = document.createElement("small");
-		centerLabel.textContent = t("kpi.pageviews");
+		centerLabel.textContent = t("kpi.visits");
 		center.replaceChildren(centerNum, centerLabel);
 		chartWrap.appendChild(center);
 		wrap.appendChild(chartWrap);

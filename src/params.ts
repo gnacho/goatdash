@@ -1,14 +1,11 @@
-// Range picker, chart metric/compare toggles, realtime + auto refresh.
-import { refreshTrafficChart } from "./render/chart";
+// Range picker, compare toggle, realtime + auto refresh.
 import { loadData } from "./dashboard";
 import { $ } from "./dom";
 import { REFRESH_KEY, safeStore } from "./settings";
-import { getDateRange, getPreviousRange, rangeLabel } from "./datetime";
-import { autoRefreshSec, autoTimer, chartCompare, chartMetric, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, homeView, lastPrevHitsData, prevHitsPromise, rateTimer, realtimeTimer, refreshTick, setAutoRefreshSec, setAutoTimer, setCurrentPreset, setCustomEnd, setCustomStart, setLastPrevHitsData, setPrevHitsPromise, setRealtimeTimer, setRefreshTick } from "./state";
+import { rangeLabel } from "./datetime";
+import { autoRefreshSec, autoTimer, currentPreset, customEnd, customStart, dataLoading, demoMode, homeView, rateTimer, realtimeTimer, refreshTick, setAutoRefreshSec, setAutoTimer, setCurrentPreset, setCustomEnd, setCustomStart, setRealtimeTimer, setRefreshTick } from "./state";
 import { updateAutoRefreshUI } from "./refresh";
-import { endpointFor } from "./endpoints";
 import { loadHome } from "./home";
-import { cacheKeyFor } from "./cache";
 
 export function closeRangeMenu() {
 	const menu = $("#range-menu");
@@ -58,19 +55,6 @@ export function autoRefreshTick() {
 	setRefreshTick((refreshTick as number) + 1);
 	if (homeView) loadHome(true);
 	else loadData({ force: true, soft: true });
-}
-export function ensurePrevHitsData() {
-	if (demoMode || lastPrevHitsData || prevHitsPromise || !client) return;
-	const range = getDateRange(currentPreset, customStart, customEnd);
-	const prev = getPreviousRange(range.start, range.end);
-	const url = endpointFor("hits", prev.start, prev.end);
-	setPrevHitsPromise(client.request(url, { cacheKey: cacheKeyFor("prevhits", currentSite) })
-		.then((res: any) => {
-			setLastPrevHitsData(res);
-			if (chartCompare && chartMetric === "pageviews") refreshTrafficChart();
-		})
-		.catch(() => { /* sin serie previa de hits: comparativa oculta */ })
-		.finally(() => { setPrevHitsPromise(null); }));
 }
 export function setAutoRefresh(sec: any) {
 	setAutoRefreshSec(sec);
