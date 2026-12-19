@@ -1,7 +1,6 @@
 import { DEVICE_LABELS } from "./api";
 // Country/region/language/device naming and flags.
 import { currentLang } from "./lang";
-import { $ } from "./dom";
 import { t } from "./i18n/index";
 
 const COUNTRY_NAME_TO_CODE = {

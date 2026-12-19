@@ -1,6 +1,5 @@
 // Donut/legend rendering.
 import { currentLang } from "../lang";
-import { $ } from "../dom";
 import { t } from "../i18n/index";
 import { fmtNum } from "../util";
 import { iconEl } from "../icons";
@@ -48,7 +47,6 @@ export function renderDonut(container: any, items: any, { total, page, onDrill, 
 		const rOuter = 80, rInner = 55, cx = 100, cy = 100;
 		const C = 2 * Math.PI * rOuter;
 		let acc = 0;
-		let activeIndex = -1;
 
 		display.forEach((item: any, idx: any) => {
 			const frac = item.count / Math.max(totalCount, 1);

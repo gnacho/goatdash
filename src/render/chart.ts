@@ -21,7 +21,7 @@ export function updateTrafficHead() {
 	updateCompareUI();
 }
 
-export function renderKPIs(data: any, prevTotal: any, group: any) {
+export function renderKPIs(data: any, prevTotal: any) {
 	const grid = $("#grid-kpis") as HTMLElement;
 	const totalNum = data.total.total ?? data.total.total_utc ?? 0;
 	let trend: number | null = null;

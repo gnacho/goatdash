@@ -35,10 +35,6 @@ export function siteColorIndex(slug: any) {
 	return Math.abs(h) % SITE_COLORS.length;
 }
 
-function siteColorFor(slug: any) {
-	return SITE_COLORS[siteColorIndex(slug)];
-}
-
 const COLLECT_FLAGS = [
 	[2, "settings.collectReferrer"],
 	[4, "settings.collectUserAgent"],

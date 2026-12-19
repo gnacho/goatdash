@@ -5,7 +5,7 @@ import { showRateBanner } from "./bridge/status";
 import { $ } from "./dom";
 import { STORAGE_KEY, safeStore } from "./settings";
 import { t } from "./i18n/index";
-import { client, config, currentSite, demoMode, setClient, setConfig, setCurrentSite, setDemoMode } from "./state";
+import { config, currentSite, setClient, setConfig, setCurrentSite, setDemoMode } from "./state";
 import { APIClient } from "./api";
 import { loadFixtures } from "./demo";
 import { normalizeServerUrl, siteBaseUrl } from "./security";

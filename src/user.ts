@@ -1,7 +1,7 @@
 // User chip and the settings/About menus.
 import { $ } from "./dom";
 import { t } from "./i18n/index";
-import { config, demoMode, lang, theme } from "./state";
+import { config, demoMode } from "./state";
 
 const SUBMENU_TRIGGERS = ["#theme-btn", "#lang-btn", "#lang-toggle", "#export-btn", "#autorefresh-btn"];
 

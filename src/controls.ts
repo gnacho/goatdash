@@ -5,7 +5,7 @@ import { loadData } from "./dashboard";
 import { $ } from "./dom";
 import { REPO_URL, VERSION } from "./settings";
 import { t } from "./i18n/index";
-import { autoTimer, homeView, lang, setLang, setTheme, theme } from "./state";
+import { autoTimer, homeView, setLang, setTheme } from "./state";
 import { applyTheme } from "./theme";
 import { exportCSV, updateExportMenu } from "./render/expand";
 import { renderHome } from "./home";

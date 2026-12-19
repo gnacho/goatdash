@@ -1,5 +1,4 @@
 // Cross-site cache namespacing and cache keys.
-import { $ } from "./dom";
 import { currentPreset, customEnd, customStart, pathFilter } from "./state";
 
 function cacheNS() {

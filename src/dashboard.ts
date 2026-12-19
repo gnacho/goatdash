@@ -3,7 +3,7 @@ import { initFooter } from "./footer";
 import { renderUser } from "./user";
 import { renderCampaignsDemo, renderDonutsDemo, renderGeoDemo } from "./demo";
 import { loadSiteSelector, precacheSites } from "./sites";
-import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, demoPreset, expandedPage, highlightCode, homeView, lastChartDays, lastDatasets, lastPrevTotalData, lastUpdatedAt, mapTransformState, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList, softTick } from "./state";
+import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, demoMode, homeView, lastPrevTotalData, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList } from "./state";
 import { $ } from "./dom";
 import { updateFreshness } from "./bridge/status";
 import { handleAuthError } from "./bridge/session";
@@ -18,7 +18,6 @@ import { loadHome, syncTopbarHeight } from "./home";
 import { deviceLabel } from "./geo";
 import { donutIconFor } from "./icons";
 import { getDateRange } from "./datetime";
-import { effectiveGroup } from "./series";
 import { skeletonCard } from "./render/cards";
 import { renderDonut } from "./render/donut";
 import { renderGeo, renderReferrers } from "./render/lists";
@@ -122,7 +121,6 @@ export async function loadData(opts?: any) {
 
 	const range = getDateRange(currentPreset, customStart, customEnd);
 	setLastChartDays(range.days);
-	const group = effectiveGroup();
 
 	let prevTotal = null;
 	let data: any = null;
@@ -135,7 +133,7 @@ export async function loadData(opts?: any) {
 		prevTotal = built.prevTotal;
 		setLastPrevTotalData(built.prevTotalData || null);
 		setLastUpdatedAt(Date.now());
-		renderKPIs(data, prevTotal, group);
+		renderKPIs(data, prevTotal);
 		setTrafficData(data);
 		renderPagesDemo();
 		// `more` también en demo: si la demo no recorre el mismo camino que
@@ -164,7 +162,7 @@ export async function loadData(opts?: any) {
 			const stalePrev = client._readCache(eps.prev, undefined, true, ck("prev"));
 			if (stalePrev) setLastPrevTotalData(stalePrev);
 			renderKPIs({ total: staleTotal, hits: staleHits || { hits: [] } },
-				stalePrev ? (stalePrev.total ?? stalePrev.total_utc ?? null) : null, group);
+				stalePrev ? (stalePrev.total ?? stalePrev.total_utc ?? null) : null);
 			if (staleHits) setTrafficData({ total: staleTotal, hits: staleHits });
 			if (staleHits) renderPages(staleHits.hits || [], staleHits.more);
 			setLastUpdatedAt(Date.now());
@@ -206,7 +204,7 @@ export async function loadData(opts?: any) {
 		// display things like browser stats as a percentage of the total") y
 		// aclara que esas estadísticas van siempre en UTC: de ahí total_utc.
 		setPanelTotal(data.total.total_utc ?? data.total.total ?? null);
-		renderKPIs(data, null, group);
+		renderKPIs(data, null);
 		setTrafficData(data);
 		renderPages(data.hits.hits, data.hits.more);
 		setLastUpdatedAt(Date.now());
@@ -222,12 +220,12 @@ export async function loadData(opts?: any) {
 		data.languages = langRes.status === "fulfilled" && !langRes.value.__error ? langRes.value : { stats: [] };
 		prevTotal = prevRes.status === "fulfilled" && !prevRes.value.__error ? (prevRes.value.total ?? prevRes.value.total_utc ?? null) : null;
 		setLastPrevTotalData(prevRes.status === "fulfilled" && !prevRes.value.__error ? prevRes.value : lastPrevTotalData);
-		renderKPIs(data, prevTotal, group);
+		renderKPIs(data, prevTotal);
 		renderLanguages(data.languages.stats, data.languages.more);
 		renderReferrers(refRes.status === "fulfilled" && !refRes.value.__error ? refRes.value.stats : [], null, refRes.status === "fulfilled" && !refRes.value.__error ? refRes.value.more : false);
 		setLastUpdatedAt(Date.now());
 		// lazy tiers
-		const lazy = async (key: any, refId: any, renderFn: any) => {
+		const lazy = async (refId: any, renderFn: any) => {
 			const target = $(refId);
 			if (!target) { await renderFn(); return; }
 			await new Promise((resolve) => {
@@ -247,7 +245,7 @@ export async function loadData(opts?: any) {
 		// La petición ya está en vuelo desde el arranque (fire), así que el
 		// render solo espera a que llegue el dato ya solicitado.
 		await Promise.all([
-			lazy("browsers", "#devices-card", async () => {
+			lazy("#devices-card", async () => {
 				if (current.cancelled) return;
 				const [b, s, z] = await Promise.allSettled([pBrowsers, pSystems, pSizes]);
 				if (current.cancelled) return;
@@ -259,15 +257,15 @@ export async function loadData(opts?: any) {
 				// denominador el anillo pasaría del 100% y quedaría descuadrado,
 				// así que se mantiene la suma de las filas y el truncado se avisa
 				// aparte con `more`.
-				if (b.status === "fulfilled" && !b.value.__error) renderDonut($("#browsers-body"), b.value.stats, { more: b.value.more, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any, idx: any) => drillDetail("browsers", item, idx) });
+				if (b.status === "fulfilled" && !b.value.__error) renderDonut($("#browsers-body"), b.value.stats, { more: b.value.more, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any) => drillDetail("browsers", item) });
 				else renderDonutErr("browsers", err(b));
-				if (s.status === "fulfilled" && !s.value.__error) renderDonut($("#systems-body"), s.value.stats, { more: s.value.more, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any, idx: any) => drillDetail("systems", item, idx) });
+				if (s.status === "fulfilled" && !s.value.__error) renderDonut($("#systems-body"), s.value.stats, { more: s.value.more, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any) => drillDetail("systems", item) });
 				else renderDonutErr("systems", err(s));
-				if (z.status === "fulfilled" && !z.value.__error) renderDonut($("#sizes-body"), z.value.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name) })), { more: z.value.more, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any, idx: any) => drillDetail("sizes", item, idx) });
+				if (z.status === "fulfilled" && !z.value.__error) renderDonut($("#sizes-body"), z.value.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name) })), { more: z.value.more, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any) => drillDetail("sizes", item) });
 				else renderDonutErr("sizes", err(z));
 			}),
 
-			lazy("locations", "#geo-card", async () => {
+			lazy("#geo-card", async () => {
 				if (current.cancelled) return;
 				const loc = await pLocations;
 				if (current.cancelled) return;
@@ -278,7 +276,7 @@ export async function loadData(opts?: any) {
 				renderGeo($("#geo-map-body"), $("#geo-list-body"), loc.stats, panelTotal, client, loc.more);
 			}),
 
-			lazy("campaigns", "#content-card", async () => {
+			lazy("#content-card", async () => {
 				if (current.cancelled) return;
 				const camps = await pCampaigns;
 				if (current.cancelled) return;

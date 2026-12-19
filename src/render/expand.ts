@@ -77,7 +77,7 @@ export function fillExpandBody(key: any, body: any) {
 			col.appendChild(expandSectionTitle(t(labelKey)));
 			const box = document.createElement("div");
 			const ds = lastDatasets[page] || { items: [], total: 0 };
-			renderDonut(box, ds.items, { total: ds.total, more: ds.more, page, collapse: false, iconFor: donutIconFor(page), onDrill: (item: any, idx: any) => drillDetail(page, item, idx, box) });
+			renderDonut(box, ds.items, { total: ds.total, more: ds.more, page, collapse: false, iconFor: donutIconFor(page), onDrill: (item: any) => drillDetail(page, item, box) });
 			col.appendChild(box);
 			grid.appendChild(col);
 		});

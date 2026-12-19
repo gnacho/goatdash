@@ -19,7 +19,7 @@ export function renderDonutErr(key: any, reason: any) {
 function donutContainer(page: any) {
 	return $((({ browsers: "#browsers-body", systems: "#systems-body", sizes: "#sizes-body" }) as Record<string, string>)[page]);
 }
-export function drillDetail(page: any, item: any, idx: any, container?: any) {
+export function drillDetail(page: any, item: any, container?: any) {
 	container = container || donutContainer(page);
 	if (!container) return;
 	const apiId = item.apiId || item.id || item.name;
@@ -34,7 +34,6 @@ export function drillDetail(page: any, item: any, idx: any, container?: any) {
 		title.textContent = t("detail.breakdown", { name: item.name });
 		d.appendChild(title);
 		if (rows && rows.length) {
-			const max = Math.max(...rows.map((r: any) => r.count), 1);
 			const dIcon = detailIconFor(page);
 			rows.forEach((r: any) => {
 				const ro = document.createElement("div");
@@ -86,7 +85,6 @@ async function toggleDetailForDonut(page: any, apiId: any, label: any, container
 			panel.appendChild(back);
 			return;
 		}
-		const max = Math.max(...rows.map((r: any) => r.count), 1);
 		const dIcon = detailIconFor(page);
 		rows.slice(0, 8).forEach((r: any) => {
 			const ro = document.createElement("div");

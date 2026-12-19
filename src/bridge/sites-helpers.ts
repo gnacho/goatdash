@@ -3,7 +3,7 @@ import { loadData } from "../dashboard";
 import { $ } from "../dom";
 import { STORAGE_KEY, safeStore } from "../settings";
 import { t } from "../i18n/index";
-import { allowedSiteIDs, client, config, currentPreset, currentSite, demoMode, homeToken, homeView, pathFilter, pathsCache, precacheToken, setAllowedSiteIDs, setCurrentSite, setHomeView, setPathFilter, setSwitchQuery, sitesList, switchQuery } from "../state";
+import { client, config, currentPreset, currentSite, demoMode, homeToken, homeView, pathFilter, pathsCache, precacheToken, setAllowedSiteIDs, setCurrentSite, setHomeView, setPathFilter, setSwitchQuery, sitesList, switchQuery } from "../state";
 import { emptyEl } from "../render/cards";
 import { loadHome, syncTopbarHeight } from "../home";
 import { syncRealtime } from "../params";
@@ -29,9 +29,6 @@ export function legibleSiteName(cname: any) {
 	return slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
-function homeAvailable() {
-	return demoMode || sitesList.length > 1;
-}
 export function homeSiteList() {
 	const root = sitesList.find((s) => !s.parent);
 	const children = sitesList.filter((s) => s.parent);

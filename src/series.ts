@@ -1,5 +1,4 @@
 // Aggregate /api/v0 stats into daily, weekly, monthly series.
-import { $ } from "./dom";
 import { pickGroup } from "./datetime";
 import { currentPreset, lastChartDays } from "./state";
 

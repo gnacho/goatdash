@@ -2,7 +2,7 @@
 import { $ } from "../dom";
 import { t } from "../i18n/index";
 import { langFlag, languageName } from "../geo";
-import { lang, lastDatasets, panelTotal } from "../state";
+import { lastDatasets, panelTotal } from "../state";
 import { renderTopList } from "./lists";
 
 export function renderLanguages(stats: any, more?: boolean) {

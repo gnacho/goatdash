@@ -1,6 +1,5 @@
 // GoatCounter v0 API client: caching, rate limiting, error kinds.
 import { APIError } from "./types";
-import { $ } from "./dom";
 import { CACHE_PREFIX, CACHE_TTL_MS } from "./settings";
 import { t } from "./i18n/index";
 import { isSafeBaseUrl, isSafeHostname } from "./security";

@@ -2,7 +2,7 @@
 import { $ } from "./dom";
 import { deviceLabel } from "./geo";
 import { donutIconFor } from "./icons";
-import { config, demoMode, panelTotal, setConfig, setDemoMode } from "./state";
+import { panelTotal, setConfig, setDemoMode } from "./state";
 import { renderDonut } from "./render/donut";
 import { renderGeo } from "./render/lists";
 import { renderCampaignsInto } from "./render/campaigns";
@@ -49,9 +49,9 @@ export function renderGeoDemo(data: any) {
 }
 
 export function renderDonutsDemo(data: any) {
-	renderDonut($("#browsers-body"), data.browsers.stats, { more: data.browsers.more, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any) => drillDetail("browsers", item, 0) });
-	renderDonut($("#systems-body"), data.systems.stats, { more: data.systems.more, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any) => drillDetail("systems", item, 0) });
-	renderDonut($("#sizes-body"), data.sizes.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name), apiId: i.id || i.name })), { more: data.sizes.more, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any) => drillDetail("sizes", item, 0) });
+	renderDonut($("#browsers-body"), data.browsers.stats, { more: data.browsers.more, page: "browsers", iconFor: donutIconFor("browsers"), onDrill: (item: any) => drillDetail("browsers", item) });
+	renderDonut($("#systems-body"), data.systems.stats, { more: data.systems.more, page: "systems", iconFor: donutIconFor("systems"), onDrill: (item: any) => drillDetail("systems", item) });
+	renderDonut($("#sizes-body"), data.sizes.stats.map((i: any) => ({ ...i, name: deviceLabel(i.id || i.name), apiId: i.id || i.name })), { more: data.sizes.more, page: "sizes", iconFor: donutIconFor("sizes"), onDrill: (item: any) => drillDetail("sizes", item) });
 }
 
 export function renderCampaignsDemo(stats: any, more?: boolean) {

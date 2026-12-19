@@ -2,7 +2,7 @@
 import { loadData } from "../dashboard";
 import { $ } from "../dom";
 import { STORAGE_KEY } from "../settings";
-import { client, config, currentSite, demoMode, homeData, homeQuery, homeView, inFlightRetries, setConfig, setCurrentSite, setDemoMode, setHomeData, setHomeQuery, setHomeView, setSitesList, sitesList } from "../state";
+import { client, demoMode, inFlightRetries, setConfig, setCurrentSite, setDemoMode, setHomeData, setHomeQuery, setHomeView, setSitesList } from "../state";
 import { HOME_CACHE_KEY } from "../home";
 import { stopAutoRefresh, stopRealtime } from "../params";
 import { applyLang } from "../lang";

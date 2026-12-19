@@ -2,7 +2,7 @@
 import { $ } from "../dom";
 import { HOME_SORT_KEY, safeStore } from "../settings";
 import { t } from "../i18n/index";
-import { chartCompare, currentPreset, demoMode, filterDebounce, homeQuery, homeSort, homeView, setChartCompare, setFilterDebounce, setHomeQuery, setSwitchQuery, switchQuery } from "../state";
+import { chartCompare, currentPreset, demoMode, filterDebounce, homeSort, homeView, setChartCompare, setFilterDebounce, setHomeQuery, setSwitchQuery } from "../state";
 import { activateTab } from "../render/tabs";
 import { refreshTrafficChart, updateCompareUI } from "../render/chart";
 import { applyEnterFilter, clearPathFilter, demoPathSuggestions, getAllPaths, renderFilterSuggestions, toggleEventFilter } from "../render/pages";

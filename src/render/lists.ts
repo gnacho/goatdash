@@ -5,7 +5,7 @@ import { endpointFor } from "../endpoints";
 import { TopListOpts } from "../types";
 import { $ } from "../dom";
 import { t } from "../i18n/index";
-import { animateNum, fmtNum, tween } from "../util";
+import { animateNum, fmtNum } from "../util";
 import { countryNameToCode, flagFor, regionName } from "../geo";
 import { getDateRange } from "../datetime";
 import { client, currentPreset, customEnd, customStart, demoMode, highlightCode, lastDatasets, panelTotal, setHighlightCode, softTick } from "../state";
@@ -76,7 +76,7 @@ function renderAllRows(items: any, opts: any) {
 	});
 	return frag;
 }
-export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, more = false, page, demoDetails, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
+export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, more = false, page, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
 		// En refresco en caliente con los mismos datos (mismo idioma, items y
 		// conteos) no se toca el DOM: evita el parpadeo de la lista.
 		// La tarjeta pinta como mucho `max` filas. "Ver todo" marca el
@@ -278,7 +278,6 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 		panel.appendChild(emptyEl(t(page === "hits" ? "top.noRef" : page === "toprefs" ? "ref.noData" : "detail.noData")));
 		return;
 	}
-	const max = Math.max(...rows.map((r: any) => r.count), 1);
 	rows.slice(0, 8).forEach((r: any) => {
 		const drow = document.createElement("div");
 		drow.className = "detail-row";
@@ -408,7 +407,7 @@ export function renderGeo(mapContainer: any, listContainer: any, stats: any, tot
 		more,
 		prefix: (i: any) => flagFor(i.name),
 		page: "locations",
-		onRowClick: (item: any, row: any) => openCountry(item.name, false),
+		onRowClick: (item: any) => openCountry(item.name, false),
 		isSelected: (i: any) => countryNameToCode(i.name) === highlightCode,
 	});
 }
