@@ -1,5 +1,5 @@
 // Traffic chart: axes, hover overlay, hot reuse between refreshes.
-import { chartAnimState, chartCompare, chartMetric, currentPreset, lastChartData, lastKPIArgs, lastPrevHitsData, lastPrevTotalData, setChartAnimState, setLastKPIArgs } from "../state";
+import { chartAnimState, chartCompare, chartMetric, currentPreset, lastChartData, lastKPIArgs, lastPrevHitsData, lastPrevTotalData, setChartAnimState, setChartMetric, setLastKPIArgs } from "../state";
 import { ensurePrevHitsData } from "../params";
 import { Kpi } from "../types";
 import { $ } from "../dom";
@@ -22,7 +22,11 @@ export function updateTrafficHead() {
 	if (h) h.textContent = t("card.traffic." + chartMetric);
 	updateCompareUI();
 }
-export function setChartMetric(metric: any) {
+// Named `selectChartMetric`, not `setChartMetric`: this wrapper used to share
+// the setter's name, so the call below resolved to this very function instead
+// of the state setter and recursed until the stack blew up, which left the
+// pageviews chart unreachable. The distinct name keeps that impossible.
+export function selectChartMetric(metric: any) {
 	if (metric !== "visitors" && metric !== "pageviews") return;
 	setChartMetric(metric);
 	safeStore("gd.chartMetric", chartMetric);
@@ -121,7 +125,7 @@ export function renderKPIs(data: any, prevTotal: any, group: any) {
 			const on = chartMetric === k.metric;
 			el.classList.toggle("kpi-active", on);
 			el.setAttribute("aria-pressed", String(on));
-			const act = () => setChartMetric(k.metric);
+			const act = () => selectChartMetric(k.metric);
 			el.addEventListener("click", act);
 			el.addEventListener("keydown", (e) => {
 				if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); }
