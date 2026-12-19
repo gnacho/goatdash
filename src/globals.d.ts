@@ -12,3 +12,6 @@ interface Window {
 	};
 }
 declare const GOATDASH_DEMO: any;
+
+// La inyecta build.mjs con `define` a partir de version.json.
+declare const __GOATDASH_VERSION__: string;
