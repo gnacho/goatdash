@@ -3,7 +3,7 @@ import { initFooter } from "./footer";
 import { renderUser } from "./user";
 import { renderCampaignsDemo, renderDonutsDemo, renderGeoDemo } from "./demo";
 import { loadSiteSelector, precacheSites } from "./sites";
-import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, demoPreset, expandedPage, highlightCode, homeView, lastChartDays, lastDatasets, lastPrevHitsData, lastPrevTotalData, lastUpdatedAt, mapTransformState, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevHitsData, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList, softTick } from "./state";
+import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, dataLoading, demoMode, demoPreset, expandedPage, highlightCode, homeView, lastChartDays, lastDatasets, lastPrevTotalData, lastUpdatedAt, mapTransformState, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList, softTick } from "./state";
 import { $ } from "./dom";
 import { updateFreshness } from "./bridge/status";
 import { handleAuthError } from "./bridge/session";
@@ -85,7 +85,6 @@ export async function loadData(opts?: any) {
 	const current = cancelledRef;
 	setLastDatasets({});
 	setLastPrevTotalData(null);
-	setLastPrevHitsData(null);
 	setProgress({ fired: 0, done: 0 });
 	$("#error-banner").hidden = true;
 	if (!soft) {
@@ -135,7 +134,6 @@ export async function loadData(opts?: any) {
 		setPanelTotal(data.total.total_utc ?? data.total.total ?? null);
 		prevTotal = built.prevTotal;
 		setLastPrevTotalData(built.prevTotalData || null);
-		setLastPrevHitsData(built.prevHitsData || null);
 		setLastUpdatedAt(Date.now());
 		renderKPIs(data, prevTotal, group);
 		setTrafficData(data);

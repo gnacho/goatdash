@@ -1,7 +1,7 @@
 // Aggregate /api/v0 stats into daily, weekly, monthly series.
 import { $ } from "./dom";
 import { pickGroup } from "./datetime";
-import { chartMetric, currentPreset, lastChartDays } from "./state";
+import { currentPreset, lastChartDays } from "./state";
 
 export function buildTrafficSeries(hitsData: any, group: any) {
 	const map = new Map<string, number>();
@@ -66,8 +66,13 @@ export function buildTotalSeries(totalData: any, group: any) {
 		.sort((a, b) => a[0].localeCompare(b[0]))
 		.map(([ts, count]) => ({ ts, count }));
 }
+// La serie del gráfico sale SIEMPRE de /api/v0/stats/total, que es el total del
+// sitio. La suma de la lista de rutas se queda como repliegue para cuando esa
+// respuesta no trae serie, pero no es una métrica alternativa: GoatCounter
+// cuenta una visita por sesión y ruta (cron/hit_count.go suma solo first_visit),
+// así que sumar todas las rutas da el mismo número que el total del sitio, y
+// sumar solo las que caben en `limit` da ese número por debajo.
 export function metricSeries(data: any, group: any) {
-	if (chartMetric === "pageviews") return buildTrafficSeries(data.hits, group);
 	const s = buildTotalSeries(data.total, group);
 	return s.length ? s : buildTrafficSeries(data.hits, group);
 }
