@@ -1024,7 +1024,7 @@ body { min-height: 100vh; }
 	0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent); }
 	50% { box-shadow: 0 0 0 6px transparent; }
 }
-.region-row .list-bar-wrap { width: 56px; }
+.detail-row .list-bar-wrap { width: 56px; }
 
 /* ---------- Skeleton ---------- */
 .skeleton {

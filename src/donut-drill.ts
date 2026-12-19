@@ -2,7 +2,7 @@
 import { handleAuthError } from "./bridge/session";
 import { $ } from "./dom";
 import { t } from "./i18n/index";
-import { fmtNum } from "./util";
+import { barPct, fmtNum } from "./util";
 import { detailIconFor, iconEl } from "./icons";
 import { getDateRange } from "./datetime";
 import { client, currentPreset, customEnd, customStart, demoMode, donutState } from "./state";
@@ -35,13 +35,18 @@ export function drillDetail(page: any, item: any, container?: any) {
 		d.appendChild(title);
 		if (rows && rows.length) {
 			const dIcon = detailIconFor(page);
+			const max = Math.max(...rows.map((r: any) => r.count || 0), 1);
 			rows.forEach((r: any) => {
 				const ro = document.createElement("div");
 				ro.className = "detail-row";
 				if (dIcon) { const ic = dIcon(r.name); if (ic) ro.appendChild(iconEl(ic, 14, "dicon")); }
 				const nm = document.createElement("span"); nm.className = "dname"; nm.textContent = r.name;
+				const barWrap = document.createElement("span"); barWrap.className = "list-bar-wrap";
+				const bar = document.createElement("span"); bar.className = "list-bar";
+				bar.style.width = barPct(r.count, max) + "%";
+				barWrap.appendChild(bar);
 				const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count);
-				ro.append(nm, cnt);
+				ro.append(nm, barWrap, cnt);
 				d.appendChild(ro);
 			});
 		} else {
@@ -86,13 +91,18 @@ async function toggleDetailForDonut(page: any, apiId: any, label: any, container
 			return;
 		}
 		const dIcon = detailIconFor(page);
+		const max = Math.max(...rows.map((r: any) => r.count || 0), 1);
 		rows.slice(0, 8).forEach((r: any) => {
 			const ro = document.createElement("div");
 			ro.className = "detail-row";
 			if (dIcon) { const ic = dIcon(r.name); if (ic) ro.appendChild(iconEl(ic, 14, "dicon")); }
 			const nm = document.createElement("span"); nm.className = "dname"; nm.textContent = r.name || t("top.unknown");
+			const barWrap = document.createElement("span"); barWrap.className = "list-bar-wrap";
+			const bar = document.createElement("span"); bar.className = "list-bar";
+			bar.style.width = barPct(r.count, max) + "%";
+			barWrap.appendChild(bar);
 			const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count);
-			ro.append(nm, cnt);
+			ro.append(nm, barWrap, cnt);
 			panel.appendChild(ro);
 		});
 		panel.appendChild(back);

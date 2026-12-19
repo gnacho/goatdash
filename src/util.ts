@@ -7,6 +7,16 @@ export function fmtNum(n: any) {
 	if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
 	return String(Math.round(n));
 }
+// Anchura de una barra proporcional dentro de una lista, en porcentaje. El
+// divisor de un desglose es el máximo de sus propias filas, no el total: lo que
+// se compara son las filas entre sí. Acotado a 0-100 para que un dato raro de
+// la API no pinte una barra fuera de su carril (#117).
+export function barPct(count: any, max: any) {
+	const c = typeof count === "number" && isFinite(count) ? count : 0;
+	const m = typeof max === "number" && isFinite(max) && max > 0 ? max : 1;
+	return Math.max(0, Math.min(100, (c / m) * 100));
+}
+
 export function tween(dur: any, onFrame: any) {
 	const t0 = performance.now();
 	let raf = 0, dead = false;
