@@ -37,11 +37,19 @@ test("the UI reads the injected version instead of a hardcoded one", () => {
 	assert.ok(build.includes('readFileSync(resolve(root, "version.json")'), "the build does not read version.json");
 });
 
-test("the committed bundle was built from the current version", () => {
-	// app.js is committed and served flat, so a release that forgets to rebuild
-	// would deploy the previous number, which is exactly what happened.
-	const app = read("app.js");
-	assert.ok(app.includes(version), `app.js does not carry ${version}; rebuild before releasing`);
+test("a bundle that is present was built from the current version", () => {
+	// app.js is generated, not committed (.gitignore), and the release workflow
+	// runs the tests before the build, so there is nothing to check on CI. When
+	// a local build is around, it must not carry a stale number: the first
+	// version of this test read app.js unconditionally and broke the v1.0.35
+	// release run with ENOENT.
+	let app;
+	try {
+		app = read("app.js");
+	} catch {
+		return;
+	}
+	assert.ok(app.includes(version), `app.js does not carry ${version}; run npm run build`);
 	const others = [...new Set(app.match(/\b\d+\.\d+\.\d+\b/g) || [])].filter((v) => v !== version && /^1\.0\./.test(v));
 	assert.deepEqual(others, [], `app.js still carries another version: ${others.join(", ")}`);
 });

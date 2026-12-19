@@ -21,17 +21,20 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Antes del build: build.mjs inyecta la versión leyendo este fichero
+      # (#111). Escribirlo después dejaba el número del bundle a merced de lo
+      # que llevara el commit etiquetado.
+      - name: Write version.json
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "{\"version\":\"${VERSION}\"}" > version.json
+
       - name: Install and build
         run: |
           npm ci
           npm test
           npm run typecheck
           npm run build
-
-      - name: Write version.json
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "{\"version\":\"${VERSION}\"}" > version.json
 
       - name: Create release tarball
         run: |
