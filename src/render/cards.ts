@@ -91,6 +91,9 @@ export function refEmptyEl() {
 }
 
 const DEMO_HOME_SITES = ["Aurora Store", "Northwind Docs", "Pixel Blog", "Atlas Landing", "Beacon Status", "Comet API"];
+// El último sitio de la demo nunca ha recibido datos (received_data: false en
+// /api/v0/sites), que es el estado que la portada pinta sin pedir nada.
+const DEMO_HOME_NODATA = "Comet API";
 
 function hash32(s: any) {
 	let h = 0;
@@ -119,9 +122,12 @@ export function renderHomeDemo() {
 		const visitors = Math.round(series.reduce((a, s) => a + s.count, 0) * (0.55 + rng() * 0.2));
 		const prev = Math.round(visitors * (0.6 + rng() * 0.7));
 		return {
-			site: { code: "demo" + i }, isAccount: false,
+			site: { code: "demo" + i, received_data: name !== DEMO_HOME_NODATA }, isAccount: false,
 			cname: name.toLowerCase().replace(/[^a-z]+/g, "") + ".demo",
-			name, status: "ready", visitors, prev, series, error: null,
+			name,
+			...(name === DEMO_HOME_NODATA
+				? { status: "nodata", visitors: 0, prev: null, series: null, error: null }
+				: { status: "ready", visitors, prev, series, error: null }),
 		};
 	}));
 	renderHome();

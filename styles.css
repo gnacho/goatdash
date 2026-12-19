@@ -771,6 +771,9 @@ body { min-height: 100vh; }
 	line-height: 1.1;
 }
 .home-cap { font-size: 0.72rem; color: var(--text-muted); }
+/* Sitio que nunca ha recibido datos (received_data: false): no hay número que
+   enseñar, así que el hueco del sparkline tampoco se reserva. */
+.home-card-nodata .home-num { color: var(--text-muted); font-weight: 600; }
 .spark {
 	width: 100%;
 	height: 44px;
