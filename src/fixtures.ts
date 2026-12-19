@@ -160,6 +160,8 @@ window.GOATDASH_DEMO = (() => {
 		{ name: "Russia", weight: 1 },
 	];
 
+	// Días que cubre el preset "Siempre" en la demo.
+	const DEMO_ALL_DAYS = 365 * 3;
 	const DEMO_RANGE_TOTALS: Record<string, { visitors: number; prev: number; days: number; group: string }> = {
 		today: { visitors: 487, prev: 412, days: 1, group: "hour" },
 		"7d": { visitors: 3842, prev: 3156, days: 7, group: "day" },
@@ -179,18 +181,35 @@ window.GOATDASH_DEMO = (() => {
 		else if (preset === "mtd") days = now.getDate();
 		else if (preset === "ytd") {
 			days = Math.max(1, Math.round((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / 86400000) + 1);
-		} else if (preset === "all") days = 365 * 3;
+		} else if (preset === "all") days = DEMO_ALL_DAYS;
 		const visitors = Math.round(483 * days);
 		return { visitors, prev: Math.round(visitors * 0.82), days, group: "day" };
 	}
 
 	// Sitios ficticios para el sidebar en modo demo (cnames tipo stats.* para
 	// ejercitar la etiqueta limpia y el fallback de favicon → chip).
+	// `first_hit_at` y `received_data` son campos reales de /api/v0/sites
+	// (verificados contra la instancia): el primero es el inicio del preset
+	// "Todo" y el segundo marca el sitio que nunca ha recibido datos. El
+	// primer hit de la cuenta y los días de "Siempre" salen de la MISMA
+	// constante: ahora que el preset se calcula desde first_hit_at, dos
+	// valores distintos harían que la demo pidiera un rango y pintara otro.
+	const DEMO_FIRST_HIT = (() => {
+		const d = new Date();
+		d.setDate(d.getDate() - DEMO_ALL_DAYS);
+		d.setHours(9, 12, 0, 0);
+		return d;
+	})();
+	const demoFirstHit = (daysAfter: number) => {
+		const d = new Date(DEMO_FIRST_HIT);
+		d.setDate(d.getDate() + daysAfter);
+		return d.toISOString();
+	};
 	const DEMO_SITES = [
-		{ id: 1, cname: "stats.goatdash.cloudless.club" },
-		{ id: 2, cname: "stats.easyzfs.dev", parent: 1 },
-		{ id: 3, cname: "analytics.netpulse.io", parent: 1 },
-		{ id: 4, cname: "blog.example.org", parent: 1 },
+		{ id: 1, cname: "stats.goatdash.cloudless.club", received_data: true, first_hit_at: demoFirstHit(0) },
+		{ id: 2, cname: "stats.easyzfs.dev", parent: 1, received_data: true, first_hit_at: demoFirstHit(420) },
+		{ id: 3, cname: "analytics.netpulse.io", parent: 1, received_data: true, first_hit_at: demoFirstHit(735) },
+		{ id: 4, cname: "blog.example.org", parent: 1, received_data: false, first_hit_at: null },
 	];
 
 	// Helpers ------------------------------------------------------------------

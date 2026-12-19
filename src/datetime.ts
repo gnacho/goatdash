@@ -2,6 +2,31 @@
 import { currentLang } from "./lang";
 import { t } from "./i18n/index";
 import { fmtNum } from "./util";
+import { currentSite, sitesList } from "./state";
+
+// Suelo del preset "Todo" cuando el servidor no dice desde cuándo hay datos.
+const ALL_FALLBACK_START = new Date(2000, 0, 1, 0, 0, 0, 0);
+
+// /api/v0/sites trae `first_hit_at` por sitio, y nadie lo leía: "Todo" pedía
+// desde el 1 de enero de 2000 a todos los endpoints. Medido en la instancia
+// real, el sitio más antiguo empieza en 2023-01-17 y la mayoría en agosto de
+// 2026, así que eran hasta 26 años de rango por consulta y un eje x relleno de
+// años vacíos. Se resta un día de margen por la zona horaria del servidor.
+export function siteFirstHitAt(cname?: string | null): Date | null {
+	const slug = cname || currentSite;
+	// Sin sitio activo se está viendo la cuenta, que en GoatCounter es el
+	// sitio raíz (el único sin `parent`) y tiene su propio first_hit_at.
+	const site = slug
+		? sitesList.find((s: any) => s.cname === slug || s.code === slug)
+		: sitesList.find((s: any) => !s.parent);
+	const raw = site && site.first_hit_at;
+	if (!raw) return null;
+	const d = new Date(raw);
+	if (Number.isNaN(d.getTime())) return null;
+	d.setDate(d.getDate() - 1);
+	d.setHours(0, 0, 0, 0);
+	return d < ALL_FALLBACK_START ? ALL_FALLBACK_START : d;
+}
 
 export function getDateRange(preset: any, cs: any, ce: any) {
 	const now = new Date();
@@ -20,7 +45,7 @@ export function getDateRange(preset: any, cs: any, ce: any) {
 	} else if (preset === "ytd") {
 		start = new Date(now); start.setMonth(0, 1); start.setHours(0, 0, 0, 0);
 	} else if (preset === "all") {
-		start = new Date(2000, 0, 1, 0, 0, 0, 0);
+		start = siteFirstHitAt() || new Date(ALL_FALLBACK_START);
 	} else {
 		if (!cs || !ce) { return getDateRange("30d", null, null); }
 		start = new Date(cs + "T00:00:00");

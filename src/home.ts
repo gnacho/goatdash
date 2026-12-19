@@ -20,6 +20,12 @@ function homeWindow() {
 
 const homeQS = (a: any, b: any) => `?start=${encodeURIComponent(a.toISOString())}&end=${encodeURIComponent(b.toISOString())}`;
 
+// Solo `false` cuenta: una instancia anterior al campo, o un sitio servido sin
+// él, deja `received_data` como undefined y ahí se carga con normalidad.
+function neverReceivedData(e: any) {
+	return !!e.site && e.site.received_data === false;
+}
+
 function buildHourlySeries(hitsData: any, start: any, end: any) {
 	const map = new Map();
 	(hitsData.hits || []).forEach((h: any) => {
@@ -141,6 +147,13 @@ async function loadHomeInner(force = false) {
 	// skeletons en cada auto-refresh.
 	const cached = force ? null : homeCacheRead();
 	setHomeData(homeSiteList().map((e) => {
+		// /api/v0/sites dice con `received_data` si el sitio ha recibido algún
+		// dato alguna vez (se pone a 1 con el primer hit y no se vuelve a
+		// bajar). Un sitio que nunca lo ha recibido no necesita tres
+		// peticiones para pintar ceros: se marca aquí y se salta la carga.
+		if (neverReceivedData(e)) {
+			return { ...e, status: "nodata", visitors: 0, prev: null, series: null, error: null };
+		}
 		const prev = homeData.find((h) => h.isAccount === e.isAccount && h.cname === e.cname);
 		if (force && prev && (prev.status === "ready" || prev.status === "error")) {
 			return { ...e, status: prev.status, visitors: prev.visitors, prev: prev.prev, series: prev.series, error: prev.error };
@@ -180,6 +193,7 @@ async function loadHomeInner(force = false) {
 // aparecen en cuanto llega su total, sin esperar al sparkline ni a la
 // tendencia.
 async function loadHomeTotal(e: any, start: any, end: any, token: any, force: any) {
+	if (e.status === "nodata") return;
 	const site = e.isAccount ? null : e.cname;
 	try {
 		const total = await client.request(`/api/v0/stats/total${homeQS(start, end)}`, {
@@ -367,6 +381,25 @@ function homeCardEl(e: any) {
 			loadHomeSeries(e, start, end, homeToken);
 			loadHomeTrend(e, start, end, homeToken);
 		});
+		return card;
+	}
+
+	if (e.status === "nodata") {
+		card.classList.add("home-card-nodata");
+		card.setAttribute("aria-label", e.name + " · " + t("home.noData"));
+		const body = document.createElement("span");
+		body.className = "home-card-body";
+		const num = document.createElement("span");
+		num.className = "home-num";
+		num.textContent = "—";
+		const cap = document.createElement("span");
+		cap.className = "home-cap";
+		cap.textContent = t("home.noData");
+		body.append(num, cap);
+		card.append(head, body);
+		// Sigue siendo pulsable: el panel del sitio explica cómo instalar el
+		// contador, que es justo lo que le falta a un sitio sin datos.
+		if (!demoMode) card.addEventListener("click", () => onSiteChange(e.isAccount ? null : e.cname));
 		return card;
 	}
 

@@ -2,7 +2,7 @@
 import { $ } from "./dom";
 import { deviceLabel } from "./geo";
 import { donutIconFor } from "./icons";
-import { panelTotal, setConfig, setDemoMode } from "./state";
+import { panelTotal, setConfig, setDemoMode, setSitesList } from "./state";
 import { renderDonut } from "./render/donut";
 import { renderGeo } from "./render/lists";
 import { renderCampaignsInto } from "./render/campaigns";
@@ -40,6 +40,13 @@ export function injectDemoTracker() {
 export function enterDemoMode() {
 	setDemoMode(true);
 	setConfig({ baseURL: "_demo_", apiKey: "_demo_", me: { site: { cname: "Demo site", code: "demo" } } });
+	// Las fixtures traían una lista de sitios que NADIE leía: en demo
+	// `sitesList` se quedaba vacía, así que el preset "Siempre" no encontraba
+	// ningún `first_hit_at` y se iba al año 2000 (media diaria de 54 visitas
+	// en vez de 483). La demo tiene que recorrer el mismo camino que
+	// producción, que es de donde salió #103.
+	const demo = (window as any).GOATDASH_DEMO;
+	if (demo && Array.isArray(demo.sites)) setSitesList(demo.sites);
 }
 
 export function renderGeoDemo(data: any) {
