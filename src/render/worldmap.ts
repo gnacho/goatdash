@@ -1,5 +1,4 @@
 // Interactive world map (pan/zoom, country drill).
-import { $ } from "../dom";
 import { t } from "../i18n/index";
 import { fmtNum } from "../util";
 import { countryNameToCode, flagFor } from "../geo";
@@ -117,7 +116,7 @@ export async function renderWorldMap(container: any, stats: any, total: any, onP
 				onPathClick(code);
 			});
 		}
-		path.addEventListener("mouseenter", (e: MouseEvent) => {
+		path.addEventListener("mouseenter", () => {
 			if (!has) return;
 			const name = Object.keys(counts).find((k) => countryNameToCode(k) === code);
 			const count = counts[code];

@@ -5,7 +5,7 @@ import { loadDashboard } from "./dashboard";
 import { showRateBanner } from "./bridge/status";
 import { $ } from "./dom";
 import { CACHE_PRUNE_MS, STORAGE_KEY, pruneCache } from "./settings";
-import { client, config, currentSite, demoMode, lang, setClient, setConfig, setCurrentSite, setDemoMode, theme } from "./state";
+import { client, currentSite, lang, setClient, setConfig, setCurrentSite, setDemoMode, theme } from "./state";
 import { THEME_MQ, applyTheme } from "./theme";
 import { APIClient } from "./api";
 import { isSafeBaseUrl, isSafeHostname, siteBaseUrl } from "./security";

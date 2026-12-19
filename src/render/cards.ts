@@ -2,7 +2,7 @@
 import { retryKey } from "../bridge/session";
 import { renderHome } from "../home";
 import { t } from "../i18n/index";
-import { homeData, setHomeData } from "../state";
+import { setHomeData } from "../state";
 
 export function skeletonCard(h: any) {
 	const s = document.createElement("div");

@@ -1,5 +1,4 @@
 // Card tabs (client-side panel switching inside a card).
-import { $ } from "../dom";
 
 export function activateTab(tab: any) {
 	const card = tab.closest(".panel-card") as HTMLElement | null;

@@ -1,6 +1,5 @@
 // Translator bound to the active language.
 import { currentLang } from "../lang";
-import { $ } from "../dom";
 import { I18N } from "./strings";
 
 export type I18nKey = string;

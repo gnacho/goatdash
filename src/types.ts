@@ -7,11 +7,8 @@ export interface Kpi {
 	sub: string;
 	string?: boolean;
 	trend?: number | null;
-	metric?: string;
 	live?: boolean;
 }
-
-type I18nKey = string;
 
 	export interface APIError extends Error {
 	kind?: string;
@@ -29,7 +26,6 @@ type I18nKey = string;
 	/** La API cortó la lista por `limit`: hay más valores que no llegaron. */
 	more?: boolean;
 	page?: string | null;
-	demoDetails?: any;
 	onRowClick?: ((item: any, row: HTMLElement) => void) | null;
 	prefix?: (i: any) => string;
 	badge?: (i: any) => string | null;

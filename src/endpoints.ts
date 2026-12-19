@@ -1,5 +1,4 @@
 // Endpoint building and cache keys for the stats API.
-import { $ } from "./dom";
 import { getPreviousRange } from "./datetime";
 import { pathFilter } from "./state";
 

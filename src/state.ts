@@ -2,8 +2,6 @@
 import { refreshTrafficChart } from "./render/chart";
 import { readAutoRefreshPref } from "./refresh";
 import { HOME_SORT_KEY, LANG_KEY, THEME_KEY, readStore } from "./settings";
-import { tween } from "./util";
-import { pickGroup } from "./datetime";
 
 export let lang = readStore(LANG_KEY) || "auto";   // modo: es | en | auto (auto = default actual)
 export let config: null | { baseURL: string; apiKey: string; me?: any; site?: string | null } = null;        // { baseURL, apiKey, me }
