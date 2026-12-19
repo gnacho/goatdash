@@ -1283,7 +1283,9 @@ body { min-height: 100vh; }
    la misma columna: si la barra va pegada al texto, cada fila empieza en una X
    distinta y deja de poder compararse de un vistazo (#117). */
 .detail-row .dname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.detail-row .dcount { font-family: var(--font-mono); font-size: 0.78rem; flex: none; }
+/* Ancho fijo: si el número encoge, la barra se corre y la columna se rompe,
+   que es justo lo que la barra venía a arreglar. Cabe "14.9K" (#119). */
+.detail-row .dcount { font-family: var(--font-mono); font-size: 0.78rem; flex: none; min-width: 38px; text-align: right; }
 .detail-err { color: var(--danger); font-size: 0.8rem; }
 
 /* ---------- Iconos inline (donas/listas) ---------- */
