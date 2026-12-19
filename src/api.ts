@@ -20,6 +20,9 @@ const RATE_LOW_WATERMARK = 4;
 const RATE_WAIT_CAP_MS = 30_000;
 
 const MAX_CONCURRENCY = 16;      // peticiones en vuelo simultáneas
+// Fallos de red consecutivos contra una misma base a partir de los cuales se
+// deja de reintentar: el primero puede ser un corte, el segundo ya no.
+const NET_FAIL_STREAK = 1;
 const REQUEST_TIMEOUT_MS = 15_000;
 export const DEVICE_LABELS = { phone: "device.phone", tablet: "device.tablet", desktop: "device.desktop", desktophd: "device.desktophd", unknown: "device.unknown" };
 
@@ -36,6 +39,7 @@ export class APIClient {
 	_nextStartLow: number;
 	_remaining: number | null;
 	_resetAt: number;
+	_netFails: Record<string, number>;
 	onRateLimited: ((err: unknown) => void) | null = null;
 	constructor(baseURL: string, apiKey: string) {
 		this.baseURL = baseURL.replace(/\/+$/, "");
@@ -49,6 +53,22 @@ export class APIClient {
 		this._nextStartLow = 0;  // reloj independiente para el precache (nunca retrasa las high)
 		this._remaining = null;  // última X-Rate-Limit-Remaining vista
 		this._resetAt = 0;       // cuándo se rellena el límite (ms epoch)
+		this._netFails = {};     // fallos de red consecutivos por base (ver _netRetriable)
+	}
+
+	// Un `TypeError` de fetch puede ser un corte momentáneo o un host roto de
+	// forma permanente: el navegador da el mismo "Failed to fetch" para ambos.
+	// Un sitio con un redirect cross-origin inválido (ERR_INVALID_REDIRECT)
+	// falla SIEMPRE, y reintentarlo dos veces añadía ~1,8 s a cada refresco de
+	// la portada. Se reintenta el primer fallo de cada base, que cubre el corte
+	// momentáneo; a partir de ahí esa base no se reintenta hasta que vuelva a
+	// responder (3 intentos antes, 2 el primero y 1 los siguientes).
+	_netRetriable(base: string) {
+		return (this._netFails[base] || 0) < NET_FAIL_STREAK;
+	}
+	_noteNetResult(base: string, failed: boolean) {
+		if (failed) this._netFails[base] = (this._netFails[base] || 0) + 1;
+		else if (this._netFails[base]) delete this._netFails[base];
 	}
 
 	clearCache() {
@@ -248,11 +268,19 @@ export class APIClient {
 			for (let attempt = 0; attempt <= retries; attempt++) {
 				try {
 					const data = await this._fetchOnce(endpoint, site, method, body);
+					this._noteNetResult(this._baseFor(site), false);
 					if (!isWrite) this._writeCache(endpoint, data, site, cacheKey);
 					return data;
 				} catch (e: any) {
 					lastErr = e;
-					const retriable = e instanceof TypeError || e.kind === "rate" || e.kind === "timeout"
+					const base = this._baseFor(site);
+					const netFail = e instanceof TypeError;
+					// El orden importa: se consulta la racha ANTES de apuntar
+					// este fallo, para que el primero de cada base sí se
+					// reintente (corte momentáneo) y los siguientes no.
+					const netRetriable = netFail && this._netRetriable(base);
+					if (netFail) this._noteNetResult(base, true);
+					const retriable = netRetriable || e.kind === "rate" || e.kind === "timeout"
 						|| (!isWrite && e.kind === "server");
 					if (!retriable || attempt === retries) break;
 					await new Promise((r) => setTimeout(r, Math.min(this._backoff(e, attempt), RATE_WAIT_CAP_MS)));

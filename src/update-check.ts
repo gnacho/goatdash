@@ -8,10 +8,24 @@ import type { UpdateCheckResult } from "./types";
 
 	const REPO = "gnacho/goatdash";
 	const CHECK_KEY = "goatdash-last-update-check";
+	const FAIL_KEY = "goatdash-last-update-check-fail";
 	const DISMISS_KEY = "goatdash-update-dismissed";
 	const TOKEN_KEY = "goatdash-update-token";
 	const APPLY_ENDPOINT = "/__/goatdash-update";
 	const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+	// Backoff tras un fallo. Sin esto, un 403 de api.github.com (el límite por
+	// IP de las peticiones sin autenticar) hacía que cada carga de página
+	// volviera a pedirlo: la comprobación semanal solo guardaba la marca
+	// cuando la respuesta era buena.
+	const FAIL_BACKOFF_MS = 6 * 60 * 60 * 1000;
+
+	// Mismo criterio que isDemoHost() en demo.ts, repetido aquí a propósito:
+	// este fichero se empaqueta como un bundle aparte y no debe arrastrar el
+	// módulo de la demo entero por tres líneas.
+	function isDemoHost() {
+		const h = location.hostname || "";
+		return h === "demo.goatdash.cloudless.club" || h.endsWith(".demo.goatdash.cloudless.club");
+	}
 
 	const STRINGS = {
 		es: {
@@ -192,23 +206,28 @@ import type { UpdateCheckResult } from "./types";
 		if (!current) { if (onResult) onResult({ error: "no version" }); return; }
 
 		if (!force) {
-			let last = 0;
+			let last = 0, lastFail = 0;
 			try { last = parseInt(localStorage.getItem(CHECK_KEY) || "", 10) || 0; } catch {}
+			try { lastFail = parseInt(localStorage.getItem(FAIL_KEY) || "", 10) || 0; } catch {}
 			const now = Date.now();
 			if (last && now - last < WEEK_MS) return;
+			if (lastFail && now - lastFail < FAIL_BACKOFF_MS) return;
 		}
 
 		let tag;
 		try {
 			tag = await latestRelease();
 		} catch (e) {
+			// La marca se guarda TAMBIÉN al fallar: es lo que evita repetir la
+			// petición en cada carga mientras GitHub siga respondiendo 403.
+			try { localStorage.setItem(FAIL_KEY, String(Date.now())); } catch {}
 			// eslint-disable-next-line no-console
 			if (typeof console !== "undefined") console.warn("goatdash update check failed:", e);
 			if (onResult) onResult({ error: e });
 			return;
 		}
 
-		try { localStorage.setItem(CHECK_KEY, String(Date.now())); } catch {}
+		try { localStorage.setItem(CHECK_KEY, String(Date.now())); localStorage.removeItem(FAIL_KEY); } catch {}
 
 		const latest = String(tag).replace(/^v/, "");
 		const available = compareSemver(tag, current) > 0;
@@ -233,10 +252,15 @@ import type { UpdateCheckResult } from "./types";
 		});
 	}
 
-	// Wait until DOM is ready.
-	if (document.readyState === "loading") {
-		document.addEventListener("DOMContentLoaded", () => { check(); });
-	} else {
-		check();
+	// Wait until DOM is ready. En la demo no se comprueba nada: no hay
+	// instalación que actualizar y cada visita gastaba dos peticiones a GitHub.
+	// `window.GoatdashUpdate.check({ force: true })` sigue disponible, así que
+	// el botón de Ajustes funciona igual.
+	if (!isDemoHost()) {
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", () => { check(); });
+		} else {
+			check();
+		}
 	}
 })();
