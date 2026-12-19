@@ -41,10 +41,6 @@ function exportedNames(file) {
 const stateFile = path.join(srcDir, "state.ts");
 const stateExports = exportedNames(stateFile);
 
-test("state.ts exports the chart metric setter the chart module needs", () => {
-	assert.ok(stateExports.has("setChartMetric"), "state.ts no longer exports setChartMetric");
-});
-
 test("no module shadows a name exported by state.ts", () => {
 	const collisions = [];
 	for (const file of sourceFiles(srcDir)) {
@@ -56,24 +52,40 @@ test("no module shadows a name exported by state.ts", () => {
 	assert.deepEqual(collisions, [], `modules shadowing state.ts exports:\n${collisions.join("\n")}`);
 });
 
-test("the chart metric wrapper calls the state setter instead of itself", () => {
-	const source = readFileSync(path.join(srcDir, "render/chart.ts"), "utf8");
-	const sourceFile = ts.createSourceFile("chart.ts", source, ts.ScriptTarget.ES2022, true);
-	let imported = false;
-	for (const statement of sourceFile.statements) {
-		if (!ts.isImportDeclaration(statement)) continue;
-		if (!statement.moduleSpecifier.text.endsWith("state")) continue;
-		const bindings = statement.importClause?.namedBindings;
-		if (!bindings || !ts.isNamedImports(bindings)) continue;
-		for (const element of bindings.elements) {
-			if ((element.propertyName?.text ?? element.name.text) === "setChartMetric") imported = true;
-		}
-	}
-	assert.ok(imported, "chart.ts does not import setChartMetric from state");
+// GoatCounter counts one visit per session and path (cron/hit_count.go only
+// adds up `first_visit`), so summing the path list gives the same figure as the
+// site total, and summing only the paths that fit in `limit` gives that figure
+// short. The "pageviews" metric was exactly that undercount wearing another
+// name, so these assertions stop it from coming back.
+test("no metric is derived from the capped path list", () => {
+	assert.ok(!stateExports.has("chartMetric"), "state.ts brought back chartMetric");
+	assert.ok(!stateExports.has("setChartMetric"), "state.ts brought back setChartMetric");
 
-	const start = source.indexOf("export function selectChartMetric");
-	assert.notEqual(start, -1, "chart.ts no longer exports selectChartMetric");
-	const fn = source.slice(start, start + source.slice(start).indexOf("\n}"));
-	assert.ok(fn.includes("setChartMetric(metric)"), "selectChartMetric must call the state setter");
-	assert.ok(!/\bselectChartMetric\(/.test(fn.slice(fn.indexOf("{"))), "selectChartMetric calls itself");
+	const series = readFileSync(path.join(srcDir, "series.ts"), "utf8");
+	const fn = series.slice(series.indexOf("export function metricSeries"));
+	const body = fn.slice(0, fn.indexOf("\n}"));
+	assert.ok(body.includes("buildTotalSeries(data.total"), "metricSeries must read the site total");
+	assert.ok(!/chartMetric/.test(body), "metricSeries branches on a chart metric again");
+
+	const chart = readFileSync(path.join(srcDir, "render/chart.ts"), "utf8");
+	const kpis = chart.slice(chart.indexOf("const kpis"), chart.indexOf("\t];"));
+	assert.ok(!/buildTrafficSeries/.test(kpis), "a KPI is summing the capped path list again");
+});
+
+// The path-count KPI counts the rows the API returned, and /api/v0/stats/hits
+// caps those. Measured on the live instance: one site has 2344 distinct paths,
+// so a bare "20" was a lie. When the server says there is more, say so.
+test("the path-count KPI admits when the API capped it", () => {
+	const chart = readFileSync(path.join(srcDir, "render/chart.ts"), "utf8");
+	assert.ok(chart.includes("data.hits.more"), "chart.ts ignores the server's `more` flag");
+	assert.ok(/pathsCapped \? "≥ "/.test(chart), "the capped path count is not marked as a floor");
+
+	const strings = readFileSync(path.join(srcDir, "i18n/strings.ts"), "utf8");
+	for (const key of ["kpi.visits", "kpi.perDay", "kpi.perDaySub", "kpi.distinctCapped"]) {
+		const n = strings.split(`"${key}":`).length - 1;
+		assert.equal(n, 2, `${key} must exist in both languages, found ${n}`);
+	}
+	for (const gone of ["kpi.pageviews", "kpi.perVisit", "card.traffic.pageviews"]) {
+		assert.ok(!strings.includes(`"${gone}":`), `${gone} is still defined`);
+	}
 });
