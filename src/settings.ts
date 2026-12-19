@@ -1,7 +1,10 @@
 // LocalStorage helpers and version metadata.
 
 export const STORAGE_KEY = "gc-dashboard-config-v1";
-export const VERSION = "1.0.33";
+// Inyectada por build.mjs desde version.json (fuente única, #111). El
+// repliegue solo se ve en un bundle sin definir: tsc, un test o un import
+// suelto del módulo.
+export const VERSION = typeof __GOATDASH_VERSION__ === "string" ? __GOATDASH_VERSION__ : "0.0.0-dev";
 export const REPO_URL = "https://github.com/gnacho/goatdash";
 export const HOME_SORT_KEY = "gc-home-sort-v1";
 export const THEME_KEY = "gc-dashboard-theme-v1";

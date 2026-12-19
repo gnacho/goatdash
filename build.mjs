@@ -5,11 +5,20 @@
 // Vite no permite outDir = root (se sobrescribiría el propio proyecto), así
 // que compilamos a un directorio temporal y movemos los ficheros.
 import { build } from "vite";
-import { mkdirSync, rmSync, renameSync, existsSync } from "node:fs";
+import { mkdirSync, rmSync, renameSync, existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname);
 const out = resolve(root, ".build");
+
+// La versión se inyecta desde version.json, que es la misma que lee el
+// comprobador de actualizaciones. Antes vivía a mano en src/settings.ts y la
+// release v1.0.34 se desplegó enseñando "v1.0.33" en el pie y en Acerca de
+// porque el commit de release no tocó ese fichero (#111).
+const VERSION = JSON.parse(readFileSync(resolve(root, "version.json"), "utf8")).version;
+if (!/^\d+\.\d+\.\d+/.test(VERSION || "")) {
+  throw new Error(`[vite] version.json no tiene una versión usable: ${JSON.stringify(VERSION)}`);
+}
 
 const ENTRIES = {
   app: "src/main.ts",
@@ -27,6 +36,7 @@ for (const [name, entry] of Object.entries(ENTRIES)) {
     root,
     logLevel: "warn",
     configFile: false,
+    define: { __GOATDASH_VERSION__: JSON.stringify(VERSION) },
     build: {
       target: "es2022",
       minify: true,
@@ -55,4 +65,4 @@ for (const name of Object.keys(ENTRIES)) {
   renameSync(from, resolve(root, `${name}.js`));
 }
 rmSync(out, { recursive: true, force: true });
-console.log("[vite] app.js, theme.js, sw.js, fixtures.js y update-check.js generados");
+console.log(`[vite] app.js, theme.js, sw.js, fixtures.js y update-check.js generados (v${VERSION})`);
