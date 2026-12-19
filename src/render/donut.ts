@@ -6,22 +6,25 @@ import { fmtNum } from "../util";
 import { iconEl } from "../icons";
 import { donutState, lastDatasets, softTick } from "../state";
 import { clearTooltips, emptyEl, showTooltip } from "./cards";
+import { truncatedNote } from "./lists";
 
-export function renderDonut(container: any, items: any, { total, page, onDrill, iconFor = null, collapse = true }: {
+export function renderDonut(container: any, items: any, { total, page, onDrill, iconFor = null, collapse = true, more = false }: {
 	total?: number;
 	page?: string;
 	onDrill?: ((item: any, idx: number) => void) | null;
 	iconFor?: ((item: any) => string | null) | null;
 	collapse?: boolean;
+	/** La API cortó la lista por `limit`: el anillo no cubre todo el tráfico. */
+	more?: boolean;
 }) {
-		const donutKey = currentLang() + "|" + String(total || 0) + "|" + (items || []).map((i: any) => i.name + "=" + i.count).join(",");
+		const donutKey = currentLang() + "|" + String(total || 0) + "|" + (more ? "more|" : "") + (items || []).map((i: any) => i.name + "=" + i.count).join(",");
 		if (softTick && container._softKey === donutKey) return;
 		container._softKey = donutKey;
 		container.innerHTML = "";
 		const totalCount = total || (items || []).reduce((a: any, i: any) => a + (i.count || 0), 0);
 		if (!items || !items.length || totalCount <= 0) { container.appendChild(emptyEl(t("no.data"))); return; }
-		if (page === "browsers" || page === "systems" || page === "sizes") lastDatasets[page] = { items, total: totalCount };
-		donutState.set(container, { items, opts: { total, page, onDrill, iconFor, collapse } });
+		if (page === "browsers" || page === "systems" || page === "sizes") lastDatasets[page] = { items, total: totalCount, more };
+		donutState.set(container, { items, opts: { total, page, onDrill, iconFor, collapse, more } });
 		const palette = [
 			["#7eb2e0", "#2b5884"], ["#3fb950", "#1a7f37"], ["#e3b341", "#9e7b1c"],
 			["#d29922", "#9a6b11"], ["#a371f7", "#6e3fc2"], ["#f778ba", "#c4348a"],
@@ -116,4 +119,7 @@ export function renderDonut(container: any, items: any, { total, page, onDrill, 
 		});
 		wrap.appendChild(legend);
 		container.appendChild(wrap);
+		// El anillo se calcula sobre las filas recibidas: si la API cortó la
+		// lista, los porcentajes suman 100% de lo que llegó, no del tráfico.
+		if (more) container.appendChild(truncatedNote(items.length));
 	}

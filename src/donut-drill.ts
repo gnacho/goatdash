@@ -77,7 +77,7 @@ async function toggleDetailForDonut(page: any, apiId: any, label: any, container
 	container.appendChild(panel);
 	try {
 		const range = getDateRange(currentPreset, customStart, customEnd);
-		const url = endpointFor(page, range.start, range.end, "&limit=10");
+		const url = endpointFor(page, range.start, range.end, "", 10);
 		const path = `/api/v0/stats/${page}/${encodeURIComponent(apiId)}${url.slice(url.indexOf("?"))}`;
 		const res = await client.request(path);
 		const rows = res.stats || [];

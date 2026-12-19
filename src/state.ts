@@ -49,6 +49,14 @@ export let homeSort = (() => {   // orden de las tarjetas (persistido)
 export let pathFilter: { names: string[]; label: string } | null = null;    // { names: string[], label: string } o null (todas las rutas)
 export let donutState = new WeakMap<HTMLElement, any>(); // container -> { items, opts } último render de cada dona
 export let lastDatasets: Record<string, any> = {};    // kind -> { items, total, more } último dataset renderizado (modal expandir + export CSV)
+// Denominador de los paneles de /api/v0/stats/{page} (navegadores, sistemas,
+// tamaños, ubicaciones, idiomas, campañas, referencias). Esos endpoints
+// devuelven SOLO { stats, more }: no traen `total`, así que el porcentaje de
+// cada fila se calcula contra el total de visitantes de /api/v0/stats/total
+// (`total_utc`, que es el que corresponde a estos paneles según la propia API).
+// Sumar las filas recibidas NO vale como alternativa: la lista viene recortada
+// por `limit`, así que un recorte sumaría 100% igualmente.
+export let panelTotal: number | null = null;
 
 export function setTrafficData(data: any, days?: any) {
 	lastChartData = data;
@@ -91,6 +99,7 @@ export function setMapDragSuppressClick(value: any) { mapDragSuppressClick = val
 export function setChartMetric(value: any) { chartMetric = value; }
 export function setChartCompare(value: any) { chartCompare = value; }
 export function setLastChartData(value: any) { lastChartData = value; }
+export function setPanelTotal(value: number | null) { panelTotal = value; }
 export function setLastChartDays(value: any) { lastChartDays = value; }
 export function setLastPrevTotalData(value: any) { lastPrevTotalData = value; }
 export function setLastPrevHitsData(value: any) { lastPrevHitsData = value; }

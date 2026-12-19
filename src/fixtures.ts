@@ -290,7 +290,10 @@ window.GOATDASH_DEMO = (() => {
 				browsers: { stats: mkStats(WEIGHTS.browsers, visitors) },
 				systems: { stats: mkStats(WEIGHTS.systems, visitors) },
 				sizes: { stats: mkStats(WEIGHTS.sizes, visitors) },
-				locations: { stats: mkStats(DEMO_COUNTRIES, visitors), total: visitors },
+				// Sin `total`: /api/v0/stats/{page} NO lo devuelve (verificado
+				// contra la API real). Inventarlo aquí hacía que la demo pintara
+				// porcentajes de geo que producción dejaba en blanco.
+				locations: { stats: mkStats(DEMO_COUNTRIES, visitors) },
 				languages: { stats: mkStats(WEIGHTS.languages, pageviews) },
 				campaigns: { stats: mkStats(WEIGHTS.campaigns, Math.round(visitors * 0.15)) },
 				toprefs: { stats: DEMO_TOPREFS, more: false },
