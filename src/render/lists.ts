@@ -19,7 +19,16 @@ import { referrerURL } from "./ref-url";
 function externalLink(item: any, link: any) {
 	if (!link) return null;
 	const url = link(item);
-	if (!url) return null;
+	// En una lista con enlaces, la fila que no lo tiene (el tráfico directo)
+	// correría la barra y el número hacia la derecha y rompería la columna.
+	// Se reserva el mismo hueco con una copia invisible del icono (#117).
+	if (!url) {
+		const gap = document.createElement("span");
+		gap.className = "list-ext list-ext-gap";
+		gap.textContent = "↗";
+		gap.setAttribute("aria-hidden", "true");
+		return gap;
+	}
 	const a = document.createElement("a");
 	a.className = "list-ext";
 	a.href = url;
