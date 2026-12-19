@@ -10,6 +10,11 @@ import { APIClient } from "./api";
 import { loadFixtures } from "./demo";
 import { normalizeServerUrl, siteBaseUrl } from "./security";
 
+// Bitflag de goatcounter/api_token.go: APIPermStats = 1 << 6. Es el único
+// permiso imprescindible para el panel; sin "Leer sitios" solo se queda sin la
+// portada multisitio, y eso ya se degrada con gracia.
+const PERM_STATS = 64;
+
 export function initConnect() {
 	$("#connect-form").addEventListener("submit", async (e: Event) => {
 		e.preventDefault();
@@ -28,6 +33,19 @@ export function initConnect() {
 			}
 			if (!keyRaw) throw new Error(t("connect.keyRequired"));
 			const c = new APIClient(baseURL, keyRaw);
+			// /api/v0/test existe exactamente para esto: valida el token y los
+			// permisos pedidos sin tocar ningún dato. Con `perm` el servidor
+			// responde 403 cuando el token es válido pero le falta el permiso,
+			// que es el error que de verdad se encuentra la gente; sin esto,
+			// un token sin "Estadísticas" fallaba más tarde y en otro sitio.
+			// 404 = instancia anterior a ese endpoint: se sigue, porque /me
+			// valida igualmente la autenticación.
+			try {
+				await c.request("/api/v0/test", { method: "POST", body: { perm: PERM_STATS }, retries: 0 });
+			} catch (e: any) {
+				if (e && e.kind === "forbidden") throw new Error(t("connect.permErr"));
+				if (!e || e.kind !== "notfound") throw e;
+			}
 			const me = await c.request("/api/v0/me", { retries: 1 });
 			setConfig({ baseURL, apiKey: keyRaw, me });
 			deriveTokenScope();
