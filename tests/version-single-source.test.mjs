@@ -54,6 +54,32 @@ test("a bundle that is present was built from the current version", () => {
 	assert.deepEqual(others, [], `app.js still carries another version: ${others.join(", ")}`);
 });
 
+test("index.html busts the cache with the released version", () => {
+	// v1.0.35 shipped with the same ?v=86 as v1.0.34 while app.js changed, so
+	// anyone with the service worker installed kept the previous bundle: those
+	// assets are served cache-first precisely because the version is in the URL
+	// (#115).
+	const found = [...new Set(read("index.html").match(/\?v=[^"'\s>]+/g) || [])];
+	assert.notDeepEqual(found, [], "index.html has no cache-busting query left");
+	assert.deepEqual(found, [`?v=${version}`], `index.html busts with ${found.join(", ")}`);
+});
+
+test("the service worker cache name follows the version", () => {
+	const sw = read("src/sw.ts");
+	const line = sw.split("\n").find((l) => l.includes("const CACHE"));
+	assert.ok(line, "sw.ts no longer declares CACHE");
+	assert.ok(line.includes("__GOATDASH_VERSION__"), `the cache name is hardcoded again: ${line.trim()}`);
+	assert.ok(!/const CACHE = "goatdash-v\d+"/.test(sw), "a literal cache name came back");
+
+	let built;
+	try {
+		built = read("sw.js");
+	} catch {
+		return;
+	}
+	assert.ok(built.includes(`goatdash-${version}`), `sw.js does not name its cache after ${version}`);
+});
+
 test("both READMEs quote the released version", () => {
 	for (const f of ["README.md", "README.es.md"]) {
 		const quoted = [...new Set((read(f).match(/\b1\.\d+\.\d+\b/g) || []))];

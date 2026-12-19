@@ -54,9 +54,9 @@ test("manifest ships a 192 and a 512 icon plus one maskable", () => {
 });
 
 test("index.html links the manifest and sets the PWA meta tags", () => {
-	assert.match(html, /<link rel="manifest" href="manifest\.webmanifest\?v=\d+">/, "manifest link with cache bust");
+	assert.match(html, /<link rel="manifest" href="manifest\.webmanifest\?v=[\d.]+">/, "manifest link with cache bust");
 	assert.match(html, /<meta name="theme-color" content="#[0-9a-f]{6}">/i, "theme-color meta");
-	assert.match(html, /<link rel="apple-touch-icon" href="assets\/apple-touch-icon\.png\?v=\d+">/, "apple touch icon");
+	assert.match(html, /<link rel="apple-touch-icon" href="assets\/apple-touch-icon\.png\?v=[\d.]+">/, "apple touch icon");
 	assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes">/, "iOS standalone");
 	assert.ok(existsSync(new URL("./assets/apple-touch-icon.png", root)), "apple touch icon file");
 });
