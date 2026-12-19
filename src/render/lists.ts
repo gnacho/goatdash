@@ -52,11 +52,15 @@ function renderAllRows(items: any, opts: any) {
 		if (sub) { const sm = document.createElement("small"); sm.textContent = sub; name.appendChild(sm); }
 		const barWrap = document.createElement("span"); barWrap.className = "list-bar-wrap";
 		const bar = document.createElement("span"); bar.className = "list-bar";
-		bar.style.width = ((opts.count(item) / opts.total) * 100) + "%";
+		// La barra se escala contra el máximo y el porcentaje se calcula sobre
+		// el total real, igual que en la vista plegada: si ambos se tomaran del
+		// mismo número, los porcentajes cambiarían al pulsar "Ver todo".
+		bar.style.width = ((opts.count(item) / (opts.barTotal || opts.total)) * 100) + "%";
 		barWrap.appendChild(bar);
 		const cnt = document.createElement("span"); cnt.className = "list-count"; cnt.textContent = fmtNum(opts.count(item));
 		const pct = document.createElement("span"); pct.className = "list-pct";
-		pct.textContent = ((opts.count(item) / opts.total) * 100).toFixed(1) + "%";
+		const share = opts.total ? (opts.count(item) / opts.total) * 100 : null;
+		if (share !== null) pct.textContent = share.toFixed(1) + "%";
 		if (chev.textContent) row.appendChild(chev);
 		row.append(name);
 		const badgeTxt = opts.badge ? opts.badge(item) : null;
@@ -75,7 +79,12 @@ function renderAllRows(items: any, opts: any) {
 export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, page, demoDetails, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
 		// En refresco en caliente con los mismos datos (mismo idioma, items y
 		// conteos) no se toca el DOM: evita el parpadeo de la lista.
-		const topKey = currentLang() + "|" + String(total || 0) + "|" + (items || []).map((i: any) => formatName(i) + "=" + count(i)).join(",");
+		// La tarjeta pinta como mucho `max` filas. "Ver todo" marca el
+		// contenedor como expandido para que un refresco en segundo plano no
+		// vuelva a plegar la lista que el usuario acaba de abrir.
+		const expandedAll = container._expandedAll === true;
+		const shown = items && max && !expandedAll ? items.slice(0, max) : items;
+		const topKey = currentLang() + "|" + String(total || 0) + "|" + (expandedAll ? "all|" : "") + (shown || []).map((i: any) => formatName(i) + "=" + count(i)).join(",");
 		if (softTick && container._softKey === topKey) return;
 		container._softKey = topKey;
 
@@ -83,15 +92,15 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 		// filas coincide por nombre (la orden puede cambiar), se reutilizan:
 		// se reordenan con appendChild (mover no recrea ni reinicia nada) y se
 		// actualizan rango, barra, conteo (tween) y porcentaje en su sitio.
-		if (softTick && items && items.length) {
+		if (softTick && shown && shown.length) {
 			const listEl = container.querySelector(":scope > div");
 			const rowsByName: Record<string, HTMLElement> = {};
 			if (listEl) [...listEl.children].forEach((r) => { const re = r as HTMLElement; if (re.dataset && re.dataset.name) rowsByName[re.dataset.name] = re; });
-			const wanted = items.map((i: any) => i.name);
+			const wanted = shown.map((i: any) => i.name);
 			const usable = listEl && wanted.every((nm: any) => rowsByName[nm]) && Object.keys(rowsByName).length === wanted.length;
 			if (usable) {
 				const tm = total || Math.max(...items.map((i: any) => i.count), 1);
-				items.forEach((item: any, idx: any) => {
+				shown.forEach((item: any, idx: any) => {
 					const row = rowsByName[item.name];
 					listEl.appendChild(row);
 					if (rank) { const rankEl = row.querySelector(".list-rank"); if (rankEl) rankEl.textContent = idx + 1; }
@@ -109,9 +118,8 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 		container.innerHTML = "";
 		if (!items || !items.length) { container.appendChild(emptyEl(t("no.data"))); return; }
 		const totalMax = total || Math.max(...items.map((i: any) => i.count), 1);
-		const limited = max ? items.slice(0, max) : items;
 		const list = document.createElement("div");
-		items.forEach((item: any, idx: any) => {
+		shown.forEach((item: any, idx: any) => {
 			const row = document.createElement("div");
 			row.className = "list-row" + (isSelected(item) ? " selected" : "");
 			if (item.name) row.dataset.name = item.name;
@@ -149,14 +157,23 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 			list.appendChild(row);
 		});
 		container.appendChild(list);
-		if (showAll && max && items.length > max) {
+		if (!expandedAll && showAll && max && items.length > max) {
 			const btn = document.createElement("button");
 			btn.className = "list-action";
 			btn.textContent = t("top.showAll", { n: items.length });
 			btn.addEventListener("click", () => {
 				const c = container;
+				// Se recuerda la expansión y se invalida la clave del refresco
+				// en caliente: el siguiente refresco repinta la lista entera en
+				// vez de plegarla.
+				c._expandedAll = true;
+				c._softKey = null;
 				c.innerHTML = "";
-				c.appendChild(renderAllRows(items, { rank, formatName, nameSub, count, total: totalMax, page, onRowClick, prefix, badge, isSelected, rowTitle, link }));
+				// Las filas van dentro de un div igual que en la vista plegada,
+				// para que el refresco en caliente las encuentre y las reutilice.
+				const wrap = document.createElement("div");
+				wrap.appendChild(renderAllRows(items, { rank, formatName, nameSub, count, total, barTotal: totalMax, page, onRowClick, prefix, badge, isSelected, rowTitle, link }));
+				c.appendChild(wrap);
 			});
 			container.appendChild(btn);
 		}
