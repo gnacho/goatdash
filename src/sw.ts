@@ -34,7 +34,11 @@ interface SWFetchEvent extends Event {
 	respondWith(response: Promise<Response> | Response): void;
 }
 const swSelf = self as unknown as SWSelf;
-const CACHE = "goatdash-v58";
+// El nombre de la caché lo fija la versión: al cambiar, el handler de
+// `activate` borra la anterior entera. Escrito a mano, v1.0.35 se desplegó con
+// el mismo "goatdash-v58" que v1.0.34 y los visitantes con el SW instalado
+// seguían recibiendo el app.js anterior (#115).
+const CACHE = "goatdash-" + (typeof __GOATDASH_VERSION__ === "string" ? __GOATDASH_VERSION__ : "dev");
 const SHELL = ["/", "/index.html", "/styles.css", "/theme.js", "/app.js", "/update-check.js", "/version.json"];
 
 self.addEventListener("install", ((e: SWLifecycleEvent) => {

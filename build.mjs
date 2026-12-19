@@ -5,7 +5,7 @@
 // Vite no permite outDir = root (se sobrescribiría el propio proyecto), así
 // que compilamos a un directorio temporal y movemos los ficheros.
 import { build } from "vite";
-import { mkdirSync, rmSync, renameSync, existsSync, readFileSync } from "node:fs";
+import { mkdirSync, rmSync, renameSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname);
@@ -55,6 +55,19 @@ for (const [name, entry] of Object.entries(ENTRIES)) {
       },
     },
   });
+}
+
+// El cache-bust de index.html también sale de la versión: los assets con ?v=
+// son inmutables para el service worker (cache-first), así que una release que
+// no lo suba no llega a quien ya tiene la app abierta (#115).
+{
+  const index = resolve(root, "index.html");
+  const html = readFileSync(index, "utf8");
+  const bumped = html.replace(/\?v=[0-9][0-9.]*/g, `?v=${VERSION}`);
+  if (!/\?v=/.test(html)) {
+    throw new Error("[vite] index.html ya no tiene ningún ?v= que versionar");
+  }
+  if (bumped !== html) writeFileSync(index, bumped);
 }
 
 for (const name of Object.keys(ENTRIES)) {
