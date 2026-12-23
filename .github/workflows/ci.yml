@@ -1,0 +1,46 @@
+# Lo que tiene que cumplirse ANTES de mergear, no al cortar el tag.
+#
+# Estos cuatro comandos ya estaban escritos en release.yml, que solo corre con
+# `push: tags: v*`: es decir, se comprobaban cuando el codigo ya estaba en main
+# y se estaba publicando una version, que es el peor momento para enterarse.
+# Aqui son los MISMOS, movidos a donde pueden rechazar un cambio (#123).
+#
+# release.yml conserva su propia copia a proposito: una etiqueta puede apuntar
+# a un commit que el PR nunca contuvo.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un segundo push a la misma rama deja la primera ejecucion sin sentido.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Tests, types and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Node 22 y las actions pineadas por SHA, igual que release.yml: si los
+      # gates corren con otra version que la release, no son los mismos gates.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - run: npm run typecheck
+
+      - run: npm run build
