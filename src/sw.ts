@@ -102,6 +102,8 @@ self.addEventListener("fetch", ((e: SWFetchEvent) => {
 	// El manifest fuera de la caché del SW: Chrome debe leer siempre el actual
 	// (start_url, iconos, display) sin esperar a que expire una copia vieja.
 	if (url.pathname === "/manifest.webmanifest") return;
+	// Lo reescribe el servidor cuando cambia un icono, sin ?v= en la URL.
+	if (url.pathname === "/favicons.json") return;
 
 	// Navegación (el documento HTML): caché al instante + revalidación en background.
 	if (e.request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
