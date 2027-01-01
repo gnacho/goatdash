@@ -124,8 +124,10 @@ self.addEventListener("fetch", ((e: SWFetchEvent) => {
 		if (exact) return exact;
 		try {
 			const res = await fetch(e.request);
-			const copy = res.clone();
-			caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+			if (res.ok) {
+				const copy = res.clone();
+				caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+			}
 			return res;
 		} catch (err) {
 			const shell = await caches.match(url.pathname);
