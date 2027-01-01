@@ -105,6 +105,10 @@ OLD_DIR="${INSTALL_DIR}.old"
 rm -rf "$STAGE_DIR" "$OLD_DIR"
 mkdir -p "$STAGE_DIR"
 cp -a "$SRC/." "$STAGE_DIR/" || error "Failed to stage release files"
+# Site icons are generated on this server, not shipped in the release.
+if [ -f "$INSTALL_DIR/favicons.json" ]; then
+  cp -p "$INSTALL_DIR/favicons.json" "$STAGE_DIR/" || log "Could not keep favicons.json"
+fi
 if [ -d "$INSTALL_DIR" ]; then
   mv "$INSTALL_DIR" "$OLD_DIR" || error "Failed to move current install aside"
 fi

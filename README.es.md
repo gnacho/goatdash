@@ -142,9 +142,24 @@ systemctl enable --now goatdash-update.timer
 
 El timer se ejecuta una vez por semana, descarga la última release estable de GitHub (`v*`), verifica el checksum SHA256 contra `checksums.txt`, hace backup de la carpeta pública actual y la sustituye. El frontend también consulta las releases de GitHub una vez por semana y muestra un banner pequeño cuando hay una versión nueva disponible.
 
+### Iconos de los sitios
+
+Un timer diario puede leer el icono que declara cada sitio y actualizar los que muestra goatdash. Necesita Python 3 y una base de datos SQLite de GoatCounter en el mismo servidor:
+
+```sh
+cp deploy/goatdash-favicons.py /opt/goatcounter-dashboard/deploy/
+cp deploy/goatdash-favicons.service deploy/goatdash-favicons.timer /etc/systemd/system/
+
+systemctl daemon-reload
+systemctl enable --now goatdash-favicons.timer
+systemctl start goatdash-favicons.service
+```
+
+El script escribe `favicons.json` en la raíz web. Si no puede leer un sitio, se queda el icono anterior. Con PostgreSQL, cambia `--db` en la unit por los nombres de los sitios, por ejemplo `stats.example.com stats.example.org`. Sin este timer, goatdash usa los iconos incluidos o pide `/favicon.ico` a cada sitio.
+
 ### Content Security Policy
 
-goatdash no carga scripts inline, así que un `default-src 'self'` estricto cubre sus propios ficheros. La única adición es `connect-src`: tiene que incluir todos los dominios de sitio que consulta el dashboard, porque cada sitio es su propio origen.
+goatdash no carga scripts inline, así que un `default-src 'self'` estricto cubre sus propios ficheros. La única adición es `connect-src`: tiene que incluir todos los dominios de sitio que consulta el dashboard, porque cada sitio es su propio origen. Los iconos actualizados necesitan además `img-src 'self' data:`.
 
 ## Configuración
 

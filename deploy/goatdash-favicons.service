@@ -1,0 +1,10 @@
+[Unit]
+Description=Goatdash site icon refresh
+Wants=network-online.target
+After=network-online.target goatdash-update.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/goatcounter-dashboard/deploy/goatdash-favicons.py --out /opt/goatcounter-dashboard/public --db /opt/goatcounter/data/db.sqlite3
+NoNewPrivileges=true
+PrivateTmp=true

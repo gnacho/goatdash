@@ -9,6 +9,7 @@ import { loadHome, syncTopbarHeight } from "../home";
 import { syncRealtime } from "../params";
 import { loadSiteSelector, SERVICE_SUBDOMAINS, SITE_FAVICONS, siteColorIndex } from "../sites";
 import { siteBaseUrl } from "../security";
+import { withFavicon } from "../favicons";
 
 function displayDomain(cname: any) {
 	const parts = (cname || "").split(".");
@@ -121,9 +122,9 @@ export function siteIcoEl(entry: any, cls: any) {
 	const slug = siteSlug(entry.cname);
 	ico.className = cls + (entry.isAccount ? " acct" : " c" + siteColorIndex(slug));
 	ico.textContent = entry.name.charAt(0).toUpperCase();
-	// Favicon: 1) asset local (assets/favicons/<slug>): CSP-safe, mismo
-	// origen, lo que la línea v1 ya servía en prod; 2) fallback al
-	// /favicon.ico del dominio real. Listeners (no inline): si falla, la
+	// Favicon: 1) el que refresca el servidor cada día (favicons.json);
+	// 2) asset local (assets/favicons/<slug>): CSP-safe, mismo origen, lo que
+	// la línea v1 ya servía en prod; 3) fallback al /favicon.ico remoto. Listeners (no inline): si falla, la
 	// imagen se elimina y queda la inicial con su color.
 	const local = slug && (SITE_FAVICONS as Record<string, string>)[slug];
 	const dom = siteDomain(entry.site);
@@ -139,7 +140,9 @@ export function siteIcoEl(entry: any, cls: any) {
 		// El favicon remoto se pide al cname del contador (stats.*), que la
 		// CSP img-src sí permite; el dominio "real" (apex) solo se muestra
 		// como texto (issue #55, punto 4).
-		img.src = local || ("https://" + (entry.cname || dom) + "/favicon.ico");
+		const fallback = local || ("https://" + (entry.cname || dom) + "/favicon.ico");
+		if (demoMode || !entry.cname) img.src = fallback;
+		else withFavicon(entry.cname, (uri) => { img.src = uri || fallback; });
 		ico.appendChild(img);
 	}
 	return ico;
