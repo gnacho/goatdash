@@ -24,6 +24,7 @@ const MAX_CONCURRENCY = 16;      // peticiones en vuelo simultáneas
 // deja de reintentar: el primero puede ser un corte, el segundo ya no.
 const NET_FAIL_STREAK = 1;
 const REQUEST_TIMEOUT_MS = 15_000;
+const NOT_FOUND_RETRY_MS = 300;
 export const DEVICE_LABELS = { phone: "device.phone", tablet: "device.tablet", desktop: "device.desktop", desktophd: "device.desktophd", unknown: "device.unknown" };
 
 
@@ -179,6 +180,21 @@ export class APIClient {
 		return res.json();
 	}
 
+	// GoatCounter posterior a v2.7.0 responde 404 a la primera llamada de un
+	// token nuevo o con más de 24 h sin uso, y la siguiente ya va bien
+	// (arp242/goatcounter#948). Falla al autenticar, antes de ejecutar nada, así
+	// que repetir una escritura también es seguro. Un 404 real cuesta una
+	// petición más. Va aparte de `retries` porque la conexión usa retries: 0.
+	async _fetchRetrying404(endpoint: string, site?: string | null, method = "GET", body?: unknown): Promise<any> {
+		try {
+			return await this._fetchOnce(endpoint, site, method, body);
+		} catch (e: any) {
+			if (!e || e.kind !== "notfound") throw e;
+			await new Promise((r) => setTimeout(r, NOT_FOUND_RETRY_MS));
+			return this._fetchOnce(endpoint, site, method, body);
+		}
+	}
+
 	_observeRate(res: Response) {
 		const rem = res.headers.get("x-rate-limit-remaining");
 		if (rem !== null && rem !== "") {
@@ -267,7 +283,7 @@ export class APIClient {
 			let lastErr: any;
 			for (let attempt = 0; attempt <= retries; attempt++) {
 				try {
-					const data = await this._fetchOnce(endpoint, site, method, body);
+					const data = await this._fetchRetrying404(endpoint, site, method, body);
 					this._noteNetResult(this._baseFor(site), false);
 					if (!isWrite) this._writeCache(endpoint, data, site, cacheKey);
 					return data;
