@@ -9,6 +9,7 @@ import { animateNum, fmtNum, fmtPct, monotoneArea, monotoneLine } from "./util";
 import { client, demoMode, homeData, homeQuery, homeSort, homeToken, setDataLoading, setHomeData, setHomeToken, sitesFailed } from "./state";
 import { emptyEl, renderHomeDemo } from "./render/cards";
 import { homeEmptyState } from "./render/home-empty";
+import { placeChildren } from "./render/place";
 import { retrySites } from "./bridge/sites-helpers";
 
 function homeWindow() {
@@ -290,12 +291,12 @@ export function renderHome() {
 	}
 	// Refresco en caliente: se reutilizan las tarjetas existentes (cabecera
 	// con icono/nombre/URL intactos) y solo se anima el número, la tendencia
-	// y el sparkline. Mover un nodo ya existente no reinicia sus animaciones.
+	// y el sparkline. placeChildren no toca las que ya están en su sitio:
+	// reinsertarlas les quitaba el :hover y la tarjeta bajo el ratón parpadeaba.
 	const prev: Record<string, HTMLElement> = {};
 	[...grid.children].forEach((c) => { const ce = c as HTMLElement; prev[ce.dataset.site ?? ""] = ce; });
 	const els = items.map((e) => updateHomeCard(prev[e.cname || ""] || null, e));
-	els.forEach((el) => grid.appendChild(el));
-	[...grid.children].forEach((c) => { if (!els.includes(c)) c.remove(); });
+	placeChildren(grid, els);
 }
 
 function updateHomeCard(old: any, e: any) {
