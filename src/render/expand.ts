@@ -8,15 +8,16 @@ import { $ } from "../dom";
 import { t } from "../i18n/index";
 import { donutIconFor } from "../icons";
 import { getDateRange } from "../datetime";
-import { client, config, currentPreset, currentSite, customEnd, customStart, demoMode, demoPreset, lastDatasets, pathFilter } from "../state";
+import { client, config, currentPreset, currentSite, customEnd, customStart, demoMode, demoPreset, extrasData, lastDatasets, pathFilter } from "../state";
 import { skeletonCard } from "./cards";
 import { renderDonut } from "./donut";
 import { renderGeo, renderReferrersInto } from "./lists";
 import { renderPagesInto } from "./pages";
 import { renderLanguagesInto } from "./languages";
 import { renderCampaignsInto } from "./campaigns";
+import { fillBehavior, renderChannelsInto } from "./behavior";
 
-const EXPAND_TITLES = { sources: "group.sources", content: "group.content", devices: "group.devices", geo: "group.geo" };
+const EXPAND_TITLES = { sources: "group.sources", content: "group.content", behavior: "behavior.title", devices: "group.devices", geo: "group.geo" };
 export function openExpand(key: any) {
 	const dlg = $("#expand-dialog") as HTMLDialogElement;
 	if (!dlg) return;
@@ -42,6 +43,12 @@ export function fillExpandBody(key: any, body: any) {
 		const cols = document.createElement("div");
 		cols.className = "expand-cols";
 		const left = document.createElement("div");
+		if (extrasData.channels) {
+			left.appendChild(expandSectionTitle(t("card.channels")));
+			const chanBox = document.createElement("div");
+			renderChannelsInto(chanBox, { full: true });
+			left.appendChild(chanBox);
+		}
 		left.appendChild(expandSectionTitle(t("card.referrers")));
 		const refBox = document.createElement("div");
 		renderReferrersInto(refBox, (lastDatasets.referrers || {}).items || [], demoMode ? GOATDASH_DEMO.refDetails : null, { full: true, more: (lastDatasets.referrers || {}).more });
@@ -55,6 +62,7 @@ export function fillExpandBody(key: any, body: any) {
 		body.appendChild(cols);
 		return;
 	}
+	if (key === "behavior") { fillBehavior(body); return; }
 	if (key === "content") {
 		body.appendChild(expandSectionTitle(t("card.pages")));
 		const pagesBox = document.createElement("div");

@@ -37,10 +37,18 @@ export function buildTrafficSeries(hitsData: any, group: any) {
 		.sort((a, b) => a[0].localeCompare(b[0]))
 		.map(([ts, count]) => ({ ts, count }));
 }
+// Inicio del punto de la gráfica al que pertenece un día.
+export function bucketKey(day: string, group: any): string {
+	if (group === "hour") return day;
+	if (group === "month") return day.slice(0, 7) + "-01T00:00:00Z";
+	if (group !== "week") return day + "T00:00:00Z";
+	const d = new Date(day + "T00:00:00Z");
+	d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // semana empieza en lunes
+	return d.toISOString().slice(0, 10) + "T00:00:00Z";
+}
 export function buildTotalSeries(totalData: any, group: any) {
 	const map = new Map<string, number>();
 	((totalData && totalData.stats) || []).forEach((s: any) => {
-		let key;
 		if (group === "hour") {
 			if (!Array.isArray(s.hourly)) return;
 			s.hourly.forEach((v: any, hour: any) => {
@@ -50,15 +58,7 @@ export function buildTotalSeries(totalData: any, group: any) {
 			});
 			return;
 		}
-		if (group === "week") {
-			const d = new Date(s.day + "T00:00:00Z");
-			d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // semana empieza en lunes
-			key = d.toISOString().slice(0, 10) + "T00:00:00Z";
-		} else if (group === "month") {
-			key = s.day.slice(0, 7) + "-01T00:00:00Z";
-		} else {
-			key = s.day + "T00:00:00Z";
-		}
+		const key = bucketKey(s.day, group);
 		map.set(key, (map.get(key) || 0) + (s.daily || 0));
 	});
 	return [...map.entries()]

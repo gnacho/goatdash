@@ -75,6 +75,19 @@ window.GOATDASH_DEMO = (() => {
 		"docs": [ { name: "https://twitter.com/x/status/789", count: 34 } ],
 	};
 
+	const DEMO_CHANNEL_DETAILS: Record<string, NamedCount[]> = {
+		search: [ { name: "Google", count: 312 }, { name: "DuckDuckGo", count: 41 } ],
+		social: [ { name: "news.ycombinator.com", count: 231 }, { name: "twitter.com", count: 87 }, { name: "lobste.rs", count: 41 } ],
+		referral: [ { name: "github.com", count: 54 }, { name: "indiehackers.com", count: 38 } ],
+		ai: [ { name: "chatgpt.com", count: 63 }, { name: "perplexity.ai", count: 22 }, { name: "claude.ai", count: 17 } ],
+		email: [ { name: "mail.proton.me", count: 9 } ],
+		campaign: [ { name: "launch", count: 96 }, { name: "summer", count: 44 } ],
+	};
+	const DEMO_NOT_FOUND_REFS: Record<string, Array<NamedCount & { ref_scheme: string }>> = {
+		"/docs/getting-started": [ { name: "github.com", count: 31, ref_scheme: "h" } ],
+		"/blog/self-hosting": [ { name: "twitter.com", count: 12, ref_scheme: "h" } ],
+	};
+
 	const DEMO_TOPREFS: Array<NamedCount & { ref_scheme: string }> = [
 		{ name: "news.ycombinator.com", count: 231, ref_scheme: "h" },
 		{ name: "twitter.com", count: 87, ref_scheme: "h" },
@@ -254,6 +267,61 @@ window.GOATDASH_DEMO = (() => {
 		return [{ day: today, daily: hourly.reduce((a, v) => a + v, 0), hourly }];
 	}
 
+	// Cada canal suma su desglose, y el tráfico directo absorbe el resto, igual
+	// que en mkTopRefs.
+	function demoChannels(sessions: number) {
+		const named = Object.entries(DEMO_CHANNEL_DETAILS).map(([id, rows]) => ({ id, name: id, count: rows.reduce((a, r) => a + r.count, 0) }));
+		const rest = named.reduce((a, c) => a + c.count, 0);
+		return [...named, { id: "direct", name: "direct", count: Math.max(sessions - rest, 0) }]
+			.filter((c) => c.count).sort((a, b) => b.count - a.count);
+	}
+
+	// Datos de los endpoints que solo tienen los servidores nuevos.
+	function buildDemoExtras(visitors: number, hits: Array<{ path: string; path_id: number; event: boolean }>) {
+		const sessions = Math.round(visitors * 0.54);
+		const pages = hits.filter((h) => !h.event);
+		const perPage = (shape: number[], bounce: number) => distributeByWeight(
+			pages.slice(0, shape.length).map((p, i) => ({ id: String(p.path_id), name: p.path, weight: shape[i] })), sessions)
+			.map((p, i) => ({ id: p.id, name: p.name, count: p.count, bounces: Math.round(p.count * (bounce + (i % 4) * 0.07)) }))
+			.sort((a, b) => b.count - a.count);
+		const goal = (name: string, ...steps: [string, number][]) => ({
+			name, sessions, steps: steps.map(([path, share]) => ({ path, count: Math.round(sessions * share) })),
+		});
+		return {
+			sessions: { sessions, bounces: Math.round(sessions * 0.47), pageviews: visitors },
+			channels: {
+				stats: demoChannels(sessions),
+				more: false,
+			},
+			entries: { stats: perPage([34, 15, 17, 13, 5, 2, 3], 0.38), more: false },
+			exits: { stats: perPage([21, 18, 14, 11, 12, 6, 5], 0.41), more: false },
+			engagement: {
+				total: { views: Math.round(visitors * 0.8), seconds: 74.2, scroll: 61 },
+				paths: pages.slice(0, 8).map((p, i) => ({
+					id: p.path_id, path: p.path, views: Math.round(visitors * 0.8 * [0.22, 0.14, 0.11, 0.09, 0.07, 0.05, 0.04, 0.04][i]),
+					seconds: [38, 126, 203, 187, 52, 44, 31, 27][i], scroll: [48, 71, 82, 78, 66, 54, 59, 43][i],
+				})),
+				more: false,
+			},
+			goals: { goals: [
+				goal("Signup", ["/pricing", 0.12], ["signup", 0.034]),
+				goal("Install", ["/docs", 0.23], ["/install", 0.06], ["download", 0.028]),
+			] },
+			notFound: { stats: [
+				{ id: "2001", name: "/docs/getting-started", count: Math.ceil(visitors * 0.004) },
+				{ id: "2002", name: "/blog/self-hosting", count: Math.ceil(visitors * 0.002) },
+			], more: false },
+		};
+	}
+
+	function demoNotes() {
+		const day = (ago: number) => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+		return [
+			{ id: 1, day: day(19), text: "Posted on Hacker News", created_at: day(19) + "T10:00:00Z" },
+			{ id: 2, day: day(5), text: "New pricing page", created_at: day(5) + "T10:00:00Z" },
+		];
+	}
+
 	function buildDemoData(preset: string) {
 		const meta = demoRangeMeta(preset);
 		const visitors = meta.visitors;
@@ -333,6 +401,8 @@ window.GOATDASH_DEMO = (() => {
 				campaigns: { stats: mkStats(WEIGHTS.campaigns, Math.round(visitors * 0.15)) },
 				toprefs: { stats: mkTopRefs(visitors), more: false },
 			},
+			extras: buildDemoExtras(visitors, hits),
+			notes: demoNotes(),
 			prevTotal: prevVisitors,
 			prevTotalData: { total: prevVisitors, total_utc: prevVisitors, stats: prevTotalStats },
 		};
@@ -348,6 +418,8 @@ window.GOATDASH_DEMO = (() => {
 		locationDetails: DEMO_LOCATION_DETAILS,
 		campaignDetails: DEMO_CAMPAIGN_DETAILS,
 		refDetails: DEMO_REF_DETAILS,
+		channelDetails: DEMO_CHANNEL_DETAILS,
+		notFoundRefs: DEMO_NOT_FOUND_REFS,
 		customFallback: "30d",
 	};
 })();

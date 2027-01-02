@@ -1,11 +1,12 @@
 // Traffic chart: axes, hover overlay, hot reuse between refreshes.
-import { chartAnimState, chartCompare, currentPreset, lastChartData, lastChartDays, lastPrevTotalData, setChartAnimState } from "../state";
+import { chartAnimState, chartCompare, chartNotes, currentPreset, lastChartData, lastChartDays, lastPrevTotalData, setChartAnimState } from "../state";
 import { Kpi } from "../types";
 import { $ } from "../dom";
 import { t } from "../i18n/index";
 import { animateNum, fmtNum, fmtPct, monotoneArea, monotoneLine, tween } from "../util";
 import { formatTooltipDate, formatXTick, lastHourVisitors, presetLabel } from "../datetime";
-import { buildTotalSeries, effectiveGroup, metricSeries } from "../series";
+import { notesByPoint } from "../extras";
+import { bucketKey, buildTotalSeries, effectiveGroup, metricSeries } from "../series";
 import { clearTooltips, emptyEl, showTooltip } from "./cards";
 import type { TooltipPart } from "./cards";
 import { getChartTooltipPosition } from "./chart-tooltip";
@@ -145,6 +146,24 @@ function buildChartLegend() {
 	return legend;
 }
 
+// Línea vertical en cada punto que tiene notas. Se puede llamar sola: las notas
+// llegan después que la gráfica.
+export function drawChartNotes() {
+	const st = chartAnimState;
+	if (!st || !st.svg.isConnected) return;
+	const { hover, notesLayer } = st;
+	hover.notes = notesByPoint(hover.series, chartNotes, (day) => bucketKey(day, hover.group));
+	notesLayer.replaceChildren();
+	hover.notes.forEach((_: any, i: number) => {
+		const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+		const px = String(hover.pts[i][0]);
+		line.setAttribute("x1", px); line.setAttribute("x2", px);
+		line.setAttribute("y1", st.top); line.setAttribute("y2", st.bottom);
+		line.setAttribute("class", "traffic-note");
+		notesLayer.appendChild(line);
+	});
+}
+
 function renderTrafficChart(data: any, group: any) {
 	const body = $("#traffic-body") as HTMLElement;
 	const series = metricSeries(data, group);
@@ -229,6 +248,7 @@ function renderTrafficChart(data: any, group: any) {
 		if (prevSeries) body.appendChild(buildChartLegend());
 		prevState.pts = pts;
 		if (prevSeries) prevState.prevPts = prevPts;
+		drawChartNotes();
 		return;
 	}
 
@@ -316,7 +336,9 @@ function renderTrafficChart(data: any, group: any) {
 	// overlay + tooltip. El handler lee `hover` (estado mutable): en un
 	// refresco en caliente se actualizan sus campos y el tooltip muestra
 	// los datos nuevos sin reconstruir el overlay.
-	const hover = { pts, series, prevAt, group };
+	const hover = { pts, series, prevAt, group, notes: new Map<number, any[]>() };
+	const notesLayer = document.createElementNS(ns, "g");
+	svg.appendChild(notesLayer);
 	const overlay = document.createElementNS(ns, "rect") as any;
 	overlay.setAttribute("x", PAD.left); overlay.setAttribute("y", PAD.top);
 	overlay.setAttribute("width", iw); overlay.setAttribute("height", ih);
@@ -348,6 +370,7 @@ function renderTrafficChart(data: any, group: any) {
 		];
 		const pv = h.prevAt(best);
 		if (pv) parts.push({ br: true }, { text: fmtNum(pv.count), className: "tt-num" }, ` ${t("chart.previous")}`);
+		(h.notes.get(best) || []).forEach((note) => parts.push({ text: note.text, className: "tt-note", tag: "div" }));
 		const tip = showTooltip(e.target, parts);
 		tip.classList.add("chart-tooltip");
 		tip.style.maxWidth = `${Math.max(0, rect.width - 16)}px`;
@@ -370,5 +393,7 @@ function renderTrafficChart(data: any, group: any) {
 		svg, n, body, pts, line, area, prevLine,
 		prevPts: prevPts.length ? prevPts : null,
 		yTicks, xTicks, hover, cancel: null,
+		notesLayer, top: PAD.top, bottom: PAD.top + ih,
 	});
+	drawChartNotes();
 }

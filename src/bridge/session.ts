@@ -2,7 +2,7 @@
 import { loadData } from "../dashboard";
 import { $ } from "../dom";
 import { CACHE_PREFIX, STORAGE_KEY } from "../settings";
-import { demoMode, inFlightRetries, setConfig, setCurrentSite, setDemoMode, setHomeData, setHomeQuery, setHomeView, setSitesList } from "../state";
+import { demoMode, inFlightRetries, setConfig, setCurrentSite, setDemoMode, setExtrasSupported, setHomeData, setHomeQuery, setHomeView, setSitesList } from "../state";
 import { HOME_CACHE_KEY } from "../home";
 import { stopAutoRefresh, stopRealtime } from "../params";
 import { applyLang } from "../lang";
@@ -19,7 +19,7 @@ export function disconnect(msg?: any) {
 		localStorage.removeItem(HOME_CACHE_KEY);
 	} catch { /* private mode / denied storage: non-fatal */ }
 	try { history.replaceState(null, "", location.pathname + location.search); } catch { /* ignore */ }
-	setConfig(null); setDemoMode(false); setCurrentSite(null); setSitesList([]);
+	setConfig(null); setDemoMode(false); setExtrasSupported(null); setCurrentSite(null); setSitesList([]);
 	setHomeView(false); setHomeData([]); setHomeQuery("");
 	$("#dash-screen").hidden = true;
 	$("#connect-screen").hidden = false;

@@ -51,6 +51,11 @@ export let lastDatasets: Record<string, any> = {};    // kind -> { items, total,
 // Sumar las filas recibidas NO vale como alternativa: la lista viene recortada
 // por `limit`, así que un recorte sumaría 100% igualmente.
 export let panelTotal: number | null = null;
+// Datos extra de los servidores nuevos. `extrasSupported` es null hasta que
+// responde el primer endpoint; vale para todos los sitios de la conexión.
+export let extrasSupported: boolean | null = null;
+export let extrasData: Record<string, any> = {};
+export let chartNotes: any[] = [];
 
 export function setTrafficData(data: any, days?: any) {
 	lastChartData = data;
@@ -93,6 +98,9 @@ export function setMapDragSuppressClick(value: any) { mapDragSuppressClick = val
 export function setChartCompare(value: any) { chartCompare = value; }
 export function setLastChartData(value: any) { lastChartData = value; }
 export function setPanelTotal(value: number | null) { panelTotal = value; }
+export function setExtrasSupported(value: boolean | null) { extrasSupported = value; }
+export function setExtrasData(value: any) { extrasData = value; }
+export function setChartNotes(value: any[]) { chartNotes = value; }
 export function setLastChartDays(value: any) { lastChartDays = value; }
 export function setLastPrevTotalData(value: any) { lastPrevTotalData = value; }
 export function setRealtimeTimer(value: any) { realtimeTimer = value; }
