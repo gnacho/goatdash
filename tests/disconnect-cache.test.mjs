@@ -33,7 +33,7 @@ test("disconnect removes the cache of every site and keeps the preferences", () 
 		history: { replaceState: noop }, location: { pathname: "/", search: "" },
 		$: () => ({}),
 		stopRealtime: noop, stopAutoRefresh: noop, applyLang: noop, loadData: noop,
-		setConfig: noop, setDemoMode: noop, setCurrentSite: noop, setSitesList: noop,
+		setConfig: noop, setDemoMode: noop, setExtrasSupported: noop, setCurrentSite: noop, setSitesList: noop,
 		setHomeView: noop, setHomeData: noop, setHomeQuery: noop,
 		demoMode: false, inFlightRetries: new Set(),
 	};

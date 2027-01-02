@@ -3,7 +3,7 @@ import { initFooter } from "./footer";
 import { renderUser } from "./user";
 import { renderCampaignsDemo, renderDonutsDemo, renderGeoDemo } from "./demo";
 import { loadSiteSelector, precacheSites } from "./sites";
-import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, demoMode, homeView, lastPrevTotalData, progress, refreshTick, setCancelledRef, setChartAnimState, setDataLoading, setDemoPreset, setExpandedPage, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList } from "./state";
+import { cancelledRef, chartAnimState, client, currentPreset, currentSite, customEnd, customStart, demoMode, homeView, lastPrevTotalData, progress, refreshTick, setCancelledRef, setChartAnimState, setChartNotes, setDataLoading, setDemoPreset, setExpandedPage, setExtrasData, setHighlightCode, setLastChartDays, setLastDatasets, setLastPrevTotalData, setLastUpdatedAt, setMapTransformState, setPanelTotal, setProgress, setRefreshTick, setSoftTick, setTrafficData, panelTotal, sitesList } from "./state";
 import { $ } from "./dom";
 import { updateFreshness } from "./bridge/status";
 import { handleAuthError } from "./bridge/session";
@@ -28,6 +28,9 @@ import { renderCampaignsInto } from "./render/campaigns";
 import { closeExpand } from "./render/expand";
 import { activatePanelTab } from "./render/tabs";
 import { cacheKeyFor } from "./cache";
+import { loadExtras, resetExtras } from "./load-extras";
+import { renderExtras } from "./render/behavior";
+import { initNotes, renderNotes } from "./notes";
 import { markBooted } from "./boot-status";
 
 export function loadDashboard() {
@@ -50,6 +53,7 @@ export function loadDashboard() {
 	});
 	initHomeControls();
 	initSiteSettings();
+	initNotes();
 	initFooter();
 	syncAutoRefresh();
 	const ssBtn = $("#site-settings-btn");
@@ -87,6 +91,7 @@ export async function loadData(opts?: any) {
 	setProgress({ fired: 0, done: 0 });
 	$("#error-banner").hidden = true;
 	if (!soft) {
+		resetExtras();
 		setExpandedPage(null);
 		setHighlightCode(null);
 		setMapTransformState(null);
@@ -142,6 +147,10 @@ export async function loadData(opts?: any) {
 		renderReferrers(data.toprefs ? data.toprefs.stats : [], GOATDASH_DEMO.refDetails, data.toprefs ? data.toprefs.more : false);
 		renderDonutsDemo(data);
 		renderGeoDemo(data);
+		setExtrasData(built.extras);
+		setChartNotes(built.notes);
+		renderExtras();
+		renderNotes();
 		if (data.campaigns.stats.length) { $("#campaigns-tab").hidden = false; renderCampaignsDemo(data.campaigns.stats, data.campaigns.more); }
 		updateFreshness();
 		setDataLoading(false);
@@ -212,6 +221,10 @@ export async function loadData(opts?: any) {
 		// las tarjetas lazy de abajo sigan esperando al scroll.
 		setDataLoading(false);
 		updateFreshness();
+		// Al final: con el límite de peticiones por defecto de GoatCounter (4 por
+		// segundo) competirían con las tarjetas de siempre.
+		Promise.all([pPrev, pLang, pRef, pBrowsers, pSystems, pSizes, pLocations, pCampaigns])
+			.then(() => { if (cancelledRef === current) loadExtras(range, force); });
 
 		// Fase secundaria: tendencia (periodo anterior), idiomas y referencias.
 		const [prevRes, langRes, refRes] = await Promise.allSettled([pPrev, pLang, pRef]);

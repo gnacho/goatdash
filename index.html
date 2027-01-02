@@ -190,6 +190,10 @@
 						<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16v5"/><path d="M16 14.639V21"/><path d="M20 10.656V21"/><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"/><path d="M4 18.463V21"/><path d="M8 14.656V21"/></svg>
 						<span data-i18n="chart.compare">Comparar</span>
 					</button>
+					<button type="button" id="notes-btn" class="compare-btn" aria-haspopup="dialog" hidden>
+						<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+						<span data-i18n="notes.title">Notas</span>
+					</button>
 				<div class="menu-wrap" id="range-wrap">
 					<button id="range-btn" class="range-btn" type="button" aria-haspopup="true" aria-expanded="false">
 						<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -228,11 +232,15 @@
 				<div class="card panel-card" id="sources-card">
 					<div class="card-head tabs" role="tablist">
 						<button type="button" class="tab tab-active" role="tab" aria-selected="true" data-tab="referrers" data-i18n="card.referrers">Referencias</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="channels" id="channels-tab" data-i18n="card.channels" hidden>Canales</button>
 						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="languages" data-i18n="card.languages">Idiomas</button>
 						<button type="button" class="expand-btn" data-expand="sources" aria-label="Expandir"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
 					</div>
 					<div class="panel" role="tabpanel" data-panel="referrers">
 						<div class="card-body" id="referrers-body"></div>
+					</div>
+					<div class="panel" role="tabpanel" data-panel="channels" hidden>
+						<div class="card-body" id="channels-body"></div>
 					</div>
 					<div class="panel" role="tabpanel" data-panel="languages" hidden>
 						<div class="card-body" id="languages-body"></div>
@@ -265,6 +273,24 @@
 					<div class="panel" role="tabpanel" data-panel="campaigns" hidden>
 						<div class="card-body" id="campaigns-body"></div>
 					</div>
+				</div>
+
+				<!-- Comportamiento: solo si el servidor tiene estos datos -->
+				<div class="card panel-card" id="behavior-card" hidden>
+					<div class="card-head tabs" role="tablist">
+						<button type="button" class="tab tab-active" role="tab" aria-selected="true" data-tab="entries" data-i18n="behavior.entries" hidden>Páginas de entrada</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="exits" data-i18n="behavior.exits" hidden>Páginas de salida</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="engagement" data-i18n="behavior.reading" hidden>Lectura</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="goals" data-i18n="goals.title" hidden>Objetivos</button>
+						<button type="button" class="tab" role="tab" aria-selected="false" data-tab="notFound" data-i18n="behavior.broken" hidden>Enlaces rotos</button>
+						<button type="button" class="expand-btn" data-expand="behavior" aria-label="Expandir"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+					</div>
+					<div class="behavior-summary" id="behavior-summary"></div>
+					<div class="panel" role="tabpanel" data-panel="entries"><div class="card-body" id="entries-body"></div></div>
+					<div class="panel" role="tabpanel" data-panel="exits" hidden><div class="card-body" id="exits-body"></div></div>
+					<div class="panel" role="tabpanel" data-panel="engagement" hidden><div class="card-body" id="engagement-body"></div></div>
+					<div class="panel" role="tabpanel" data-panel="goals" hidden><div class="card-body" id="goals-body"></div></div>
+					<div class="panel" role="tabpanel" data-panel="notFound" hidden><div class="card-body" id="notFound-body"></div></div>
 				</div>
 
 				<!-- Dispositivos -->
@@ -340,6 +366,11 @@
 				<input type="number" id="settings-retention" min="0" step="1">
 				<p class="field-hint" data-i18n="settings.retentionHint">0 = sin límite. Los hits más antiguos se borran periódicamente.</p>
 			</div>
+			<div class="field" id="settings-goals-field" hidden>
+				<label for="settings-goals" data-i18n="goals.title">Objetivos</label>
+				<textarea id="settings-goals" rows="3" spellcheck="false" placeholder="Signup: /pricing &gt; signup"></textarea>
+				<p class="field-hint" data-i18n="goals.hint"></p>
+			</div>
 			<p class="settings-readonly" id="settings-readonly" hidden data-i18n="settings.readonly">Tu API key solo tiene permiso de lectura: puedes ver la configuración pero no editarla.</p>
 			<p class="settings-saved" id="settings-saved" hidden data-i18n="settings.saved">Guardado.</p>
 			<div class="settings-actions">
@@ -347,6 +378,28 @@
 				<button type="submit" id="settings-save" class="btn-primary" data-i18n="settings.save">Guardar</button>
 			</div>
 		</form>
+	</dialog>
+
+	<dialog id="notes-dialog" class="settings-dialog">
+		<div class="about-head">
+			<h2 class="settings-title" data-i18n="notes.title">Notas</h2>
+			<button type="button" id="notes-close" class="icon-btn" aria-label="Cerrar">✕</button>
+		</div>
+		<div id="notes-list" class="notes-list"></div>
+		<form id="notes-form" hidden>
+			<div class="field">
+				<label for="notes-day" data-i18n="notes.day">Día</label>
+				<input type="date" id="notes-day" required>
+			</div>
+			<div class="field">
+				<label for="notes-text" data-i18n="notes.text">Nota</label>
+				<input type="text" id="notes-text" maxlength="500" required autocomplete="off">
+			</div>
+			<div class="settings-actions">
+				<button type="submit" id="notes-add" class="btn-primary" data-i18n="notes.add">Añadir</button>
+			</div>
+		</form>
+		<p class="settings-saved error" id="notes-error" role="alert" hidden></p>
 	</dialog>
 
 	<dialog id="about-dialog" class="about-dialog">

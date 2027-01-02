@@ -66,7 +66,7 @@ function renderAllRows(items: any, opts: any) {
 		// mismo número, los porcentajes cambiarían al pulsar "Ver todo".
 		bar.style.width = ((opts.count(item) / (opts.barTotal || opts.total)) * 100) + "%";
 		barWrap.appendChild(bar);
-		const cnt = document.createElement("span"); cnt.className = "list-count"; cnt.textContent = fmtNum(opts.count(item));
+		const cnt = document.createElement("span"); cnt.className = "list-count"; cnt.textContent = opts.fmtCount(opts.count(item));
 		const pct = document.createElement("span"); pct.className = "list-pct";
 		const share = opts.total ? (opts.count(item) / opts.total) * 100 : null;
 		if (share !== null) pct.textContent = share.toFixed(1) + "%";
@@ -85,7 +85,7 @@ function renderAllRows(items: any, opts: any) {
 	});
 	return frag;
 }
-export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, total, max = 8, showAll = true, more = false, page, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
+export function renderTopList(container: any, items: any, { rank = true, formatName = (i: any) => i.name, nameSub = () => null, count = (i: any) => i.count, fmtCount = fmtNum, total, max = 8, showAll = true, more = false, page, onRowClick, prefix = () => "", badge = () => null, isSelected = () => false, rowTitle = null, link = null }: TopListOpts = {}) {
 		// En refresco en caliente con los mismos datos (mismo idioma, items y
 		// conteos) no se toca el DOM: evita el parpadeo de la lista.
 		// La tarjeta pinta como mucho `max` filas. "Ver todo" marca el
@@ -93,7 +93,7 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 		// vuelva a plegar la lista que el usuario acaba de abrir.
 		const expandedAll = container._expandedAll === true;
 		const shown = items && max && !expandedAll ? items.slice(0, max) : items;
-		const topKey = currentLang() + "|" + String(total || 0) + "|" + (more ? "more|" : "") + (expandedAll ? "all|" : "") + (shown || []).map((i: any) => formatName(i) + "=" + count(i)).join(",");
+		const topKey = currentLang() + "|" + String(total || 0) + "|" + (more ? "more|" : "") + (expandedAll ? "all|" : "") + (shown || []).map((i: any) => formatName(i) + "=" + count(i) + (nameSub(i) || "")).join(",");
 		if (softTick && container._softKey === topKey) return;
 		container._softKey = topKey;
 
@@ -116,7 +116,10 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 					const bar = row.querySelector(".list-bar") as HTMLElement;
 					if (bar) bar.style.width = ((count(item) / tm) * 100) + "%";
 					const cnt = row.querySelector(".list-count");
-					if (cnt) animateNum(cnt, count(item));
+					if (cnt && fmtCount !== fmtNum) cnt.textContent = fmtCount(count(item));
+					else if (cnt) animateNum(cnt, count(item));
+					const small = row.querySelector(".list-name small");
+					if (small) small.textContent = nameSub(item) || "";
 					const pct = row.querySelector(".list-pct");
 					const share = total ? (count(item) / total) * 100 : null;
 					if (pct) pct.textContent = share !== null ? share.toFixed(1) + "%" : "";
@@ -148,7 +151,7 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 			const bar = document.createElement("span"); bar.className = "list-bar";
 			bar.style.width = ((count(item) / totalMax) * 100) + "%";
 			barWrap.appendChild(bar);
-			const cnt = document.createElement("span"); cnt.className = "list-count"; cnt.textContent = fmtNum(count(item));
+			const cnt = document.createElement("span"); cnt.className = "list-count"; cnt.textContent = fmtCount(count(item));
 			const pct = document.createElement("span"); pct.className = "list-pct";
 			const share = total ? (count(item) / total) * 100 : null;
 			if (share !== null) pct.textContent = share.toFixed(1) + "%";
@@ -181,7 +184,7 @@ export function renderTopList(container: any, items: any, { rank = true, formatN
 				// Las filas van dentro de un div igual que en la vista plegada,
 				// para que el refresco en caliente las encuentre y las reutilice.
 				const wrap = document.createElement("div");
-				wrap.appendChild(renderAllRows(items, { rank, formatName, nameSub, count, total, barTotal: totalMax, page, onRowClick, prefix, badge, isSelected, rowTitle, link }));
+				wrap.appendChild(renderAllRows(items, { rank, formatName, nameSub, count, fmtCount, total, barTotal: totalMax, page, onRowClick, prefix, badge, isSelected, rowTitle, link }));
 				c.appendChild(wrap);
 			});
 			container.appendChild(btn);
@@ -260,7 +263,7 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 	const panel = document.createElement("div");
 	panel.className = "detail-panel";
 	const title = document.createElement("h4");
-	title.textContent = t(page === "hits" ? "top.referrers" : page === "toprefs" ? "top.refPages" : "detail.breakdown", { path: label, name: label });
+	title.textContent = t(page === "hits" ? "top.referrers" : page === "toprefs" ? "top.refPages" : page === "goals" ? "goals.steps" : "detail.breakdown", { path: label, name: label });
 	panel.appendChild(title);
 	row.appendChild(panel);
 
@@ -291,7 +294,7 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 	// máximo de las filas en pantalla, no el total, porque un desglose es una
 	// comparación entre sus propias filas (#117).
 	const max = Math.max(...rows.map((r: any) => r.count || 0), 1);
-	rows.slice(0, 8).forEach((r: any) => {
+	rows.slice(0, page === "goals" ? rows.length : 8).forEach((r: any) => {
 		const drow = document.createElement("div");
 		drow.className = "detail-row";
 		const name = document.createElement("span"); name.className = "dname";
@@ -300,7 +303,7 @@ export async function toggleDetail(row: any, page: any, itemId: any, label: any,
 		const bar = document.createElement("span"); bar.className = "list-bar";
 		bar.style.width = barPct(r.count, max) + "%";
 		barWrap.appendChild(bar);
-		const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count);
+		const cnt = document.createElement("span"); cnt.className = "dcount"; cnt.textContent = fmtNum(r.count) + (r.note ? " " + r.note : "");
 		drow.append(name, barWrap, cnt);
 		if (kind === "refs") {
 			const ext = externalLink(r, (x: any) => referrerURL(x));

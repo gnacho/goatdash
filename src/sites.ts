@@ -4,9 +4,12 @@ import { $ } from "./dom";
 import { STORAGE_KEY, safeStore } from "./settings";
 import { normalizeLinkDomain } from "./link-domain";
 import { siteSettings } from "./site-settings";
+import { canWriteSite } from "./permissions";
+import { GoalSyntaxError, goalsToText, parseGoals } from "./extras";
+import { loadData } from "./dashboard";
 import { t } from "./i18n/index";
 import { getDateRange } from "./datetime";
-import { allowedSiteIDs, client, config, currentPreset, currentSite, customEnd, customStart, demoMode, precacheToken, setCurrentSite, setPrecacheToken, setSettingsSiteId, setSitesFailed, setSitesList, settingsSiteId, sitesList } from "./state";
+import { allowedSiteIDs, client, config, currentPreset, currentSite, customEnd, customStart, demoMode, extrasSupported, homeView, precacheToken, setCurrentSite, setPrecacheToken, setSettingsSiteId, setSitesFailed, setSitesList, settingsSiteId, sitesList } from "./state";
 import { buildEndpointSet } from "./endpoints";
 import { cacheKeyFor } from "./cache";
 
@@ -47,9 +50,8 @@ const COLLECT_FLAGS = [
 
 const COLLECT_MASK: number = COLLECT_FLAGS.reduce((acc: number, f: any) => acc | f[0], 0);
 
-function tokenCanWriteSettings() {
-	const p = config && config.me && config.me.token ? Number(config.me.token.permissions) : NaN;
-	return Number.isFinite(p) && (p & 32) !== 0;
+function splitIPs(list: any): string[] {
+	return String(list || "").split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
 }
 export async function openSiteSettings() {
 	if (demoMode || !client) return;
@@ -88,7 +90,7 @@ export async function openSiteSettings() {
 
 function fillSettingsForm(site: any) {
 	const s = siteSettings(site) || {};
-	const canWrite = tokenCanWriteSettings();
+	const canWrite = canWriteSite();
 	const fs = $("#settings-collect");
 	if (fs) {
 		fs.innerHTML = "";
@@ -114,10 +116,13 @@ function fillSettingsForm(site: any) {
 	const ld = $("#settings-link-domain") as HTMLInputElement | null;
 	if (ld) ld.value = String((site && site.link_domain) || "");
 	const ips = $("#settings-ignore-ips") as HTMLInputElement | null;
-	if (ips) ips.value = (s.ignore_ips || []).join("\n");
+	if (ips) ips.value = splitIPs(s.ignore_ips).join("\n");
 	const ret = $("#settings-retention") as HTMLInputElement | null;
 	if (ret) ret.value = String(Number(s.data_retention || 0));
-	[ld, ips, ret].forEach((el) => { if (el) el.disabled = !canWrite; });
+	const goals = $("#settings-goals") as HTMLTextAreaElement;
+	goals.value = goalsToText(s.goals);
+	$("#settings-goals-field").hidden = !extrasSupported;
+	[ld, ips, ret, goals].forEach((el) => { if (el) el.disabled = !canWrite; });
 	const saveBtn = $("#settings-save") as HTMLButtonElement;
 	if (saveBtn) { saveBtn.hidden = !canWrite; saveBtn.disabled = false; }
 	const ro = $("#settings-readonly") as HTMLElement;
@@ -127,7 +132,7 @@ function fillSettingsForm(site: any) {
 }
 export async function saveSiteSettings(e: any) {
 	e.preventDefault();
-	if (!tokenCanWriteSettings() || !settingsSiteId) return;
+	if (!canWriteSite() || !settingsSiteId) return;
 	let collect = 0;
 	document.querySelectorAll<HTMLInputElement>("#settings-collect input[type=checkbox]").forEach((cb) => {
 		if (cb.checked) collect |= Number(cb.dataset.collectBit);
@@ -136,10 +141,23 @@ export async function saveSiteSettings(e: any) {
 	const cur = sitesList.find((x) => x.id === settingsSiteId);
 	const curSettings = siteSettings(cur);
 	collect |= Number((curSettings && curSettings.collect) || 0) & ~COLLECT_MASK;
-	const ipsRaw = (($("#settings-ignore-ips") as HTMLInputElement).value || "").split(/[\n,]+/).map((x: any) => x.trim()).filter(Boolean);
+	// La API lee y escribe la lista como texto separado por comas, no como array.
+	const ips = splitIPs(($("#settings-ignore-ips") as HTMLInputElement).value).join(",");
 	const retention = Math.max(0, parseInt(($("#settings-retention") as HTMLInputElement).value, 10) || 0);
 	const linkDomain = normalizeLinkDomain(($("#settings-link-domain") as HTMLInputElement | null)?.value);
-	const body = { link_domain: linkDomain, settings: { collect, ignore_ips: ipsRaw, data_retention: retention } };
+	const settings: any = { collect, ignore_ips: ips, data_retention: retention };
+	// Un servidor sin objetivos no conoce el campo: no se le manda.
+	if (extrasSupported) {
+		try { settings.goals = parseGoals(($("#settings-goals") as HTMLTextAreaElement).value); }
+		catch (err) {
+			const saved = $("#settings-saved") as HTMLElement;
+			saved.hidden = false;
+			saved.classList.add("error");
+			saved.textContent = t("goals.syntax", { line: (err as GoalSyntaxError).line });
+			return;
+		}
+	}
+	const body = { link_domain: linkDomain, settings };
 	const saveBtn = $("#settings-save") as HTMLButtonElement;
 	if (saveBtn) saveBtn.disabled = true;
 	try {
@@ -151,6 +169,7 @@ export async function saveSiteSettings(e: any) {
 		const saved = $("#settings-saved") as HTMLElement;
 		if (saved) { saved.hidden = false; saved.classList.remove("error"); saved.textContent = t("settings.saved"); }
 		setTimeout(() => { const d = $("#settings-dialog") as HTMLDialogElement | null; if (d && d.open) d.close(); }, 900);
+		if (extrasSupported && !homeView) loadData({ soft: true, force: true });
 	} catch (err) {
 		const saved = $("#settings-saved") as HTMLElement;
 		if (saved) {

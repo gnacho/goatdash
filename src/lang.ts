@@ -58,6 +58,7 @@ export function updateLangUI() {
 	const aboutClose = $("#about-close");
 	if (aboutClose) aboutClose.setAttribute("aria-label", t("about.close"));
 	document.querySelectorAll<HTMLElement>(".expand-btn").forEach((b) => b.setAttribute("aria-label", t("expand.open")));
+	$("#notes-close")?.setAttribute("aria-label", t("about.close"));
 	const expandClose = $("#expand-close");
 	if (expandClose) expandClose.setAttribute("aria-label", t("expand.close"));
 	const pathInput = $("#path-filter-input");

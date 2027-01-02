@@ -12,6 +12,13 @@ const ENDPOINTS = {
 	languages: "languages",
 	campaigns: "campaigns",
 	toprefs: "toprefs",
+	sessions: "sessions",
+	channels: "channels",
+	entries: "entries",
+	exits: "exits",
+	engagement: "engagement",
+	notFound: "not-found",
+	goals: "goals",
 };
 // Topes reales del servidor en v2.7.0 (handlers/api.go): sin `limit` explícito
 // /api/v0/stats/{page} devuelve 20 filas, y acepta hasta apiMax = 100. Pedir
@@ -26,6 +33,11 @@ const LIMITS: Record<string, number> = {
 	languages: API_MAX,
 	campaigns: API_MAX,
 	toprefs: API_MAX,
+	channels: API_MAX,
+	entries: API_MAX,
+	exits: API_MAX,
+	engagement: API_MAX,
+	notFound: API_MAX,
 };
 // El filtro de rutas vale para TODOS los endpoints de /stats (KPIs, páginas,
 // referrers, idiomas, navegadores, sistemas, tamaños, ubicaciones, campañas y
@@ -61,4 +73,14 @@ export function buildEndpointSet(range: any) {
 		locations: endpointFor("locations", range.start, range.end),
 		campaigns: endpointFor("campaigns", range.start, range.end),
 	};
+}
+// Endpoints que solo tienen los servidores GoatCounter más nuevos.
+export function buildExtraEndpointSet(range: any): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const key of ["sessions", "channels", "entries", "exits", "engagement", "notFound"]) {
+		out[key] = endpointFor(key, range.start, range.end);
+	}
+	// /stats/goals rechaza los parámetros que no conoce, y no filtra por ruta.
+	if (!pathFilterQS()) out.goals = endpointFor("goals", range.start, range.end);
+	return out;
 }

@@ -175,6 +175,7 @@ export class APIClient {
 			// 5xx: fallo del proxy o del servidor, casi siempre transitorio.
 			// Se marca para que las lecturas se reintenten (issue #75).
 			if (res.status >= 500) err.kind = "server";
+			if (res.status === 400) err.kind = "badrequest";
 			throw err;
 		}
 		return res.json();

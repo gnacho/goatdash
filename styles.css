@@ -645,6 +645,7 @@ body { min-height: 100vh; }
 @media (min-width: 1025px) {
 	.grid-panels > #sources-card,
 	.grid-panels > #content-card { grid-column: span 3; }
+	.grid-panels > #behavior-card { grid-column: span 6; }
 	.grid-panels > #devices-card { grid-column: span 2; }
 	.grid-panels > #geo-card { grid-column: span 4; }
 }
@@ -875,6 +876,30 @@ body { min-height: 100vh; }
 /* El mapa llena el panel de altura fija (antes lo hacía syncMapHeight). */
 #geo-map-body { display: flex; flex-direction: column; }
 
+/* ---------- Comportamiento ---------- */
+.behavior-summary {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+	gap: 8px 16px;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--border);
+}
+.behavior-stat strong { display: block; font-size: 1.15rem; line-height: 1.3; }
+.behavior-stat span { color: var(--text-muted); font-size: 0.78rem; }
+
+/* ---------- Notas ---------- */
+.notes-list { max-height: 40vh; overflow-y: auto; margin-bottom: 16px; }
+.note-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--border);
+	overflow-wrap: anywhere;
+}
+.note-row small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+
 /* ---------- Path filter (páginas) ---------- */
 .page-filter {
 	display: flex;
@@ -1059,6 +1084,13 @@ body { min-height: 100vh; }
 	stroke-linecap: round;
 	opacity: 0.75;
 }
+.traffic-note {
+	stroke: #e3b341;
+	stroke-width: 1.5;
+	stroke-dasharray: 2 3;
+	vector-effect: non-scaling-stroke;
+}
+.tt-note { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; white-space: normal; overflow-wrap: anywhere; }
 .chart-legend {
 	display: flex;
 	gap: 16px;
@@ -1253,6 +1285,9 @@ body { min-height: 100vh; }
 	border-radius: 7px;
 	font-size: 0.82rem;
 }
+/* Debajo de la fila: al lado, un desglose con nombres largos la dejaba sin su nombre. */
+.list-row.open { flex-wrap: wrap; }
+.list-row > .detail-panel { flex: 1 0 100%; min-width: 0; margin-left: 0; box-sizing: border-box; }
 .detail-panel.detail-donut { margin-left: 0; }
 .detail-panel.detail-donut .detail-back {
 	width: fit-content;

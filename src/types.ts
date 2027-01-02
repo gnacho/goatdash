@@ -20,6 +20,7 @@ export interface Kpi {
 	formatName?: (i: any) => string;
 	nameSub?: (i: any) => string | null;
 	count?: (i: any) => number;
+	fmtCount?: (n: number) => string;
 	total?: number;
 	max?: number;
 	showAll?: boolean;
