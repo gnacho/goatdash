@@ -1,4 +1,5 @@
 // Generic list rows and referrer lists.
+import { isUmami } from "../umami";
 import { handleAuthError } from "../bridge/session";
 import { currentLang } from "../lang";
 import { endpointFor } from "../endpoints";
@@ -375,7 +376,7 @@ export function renderGeo(mapContainer: any, listContainer: any, stats: any, tot
 		const panel = document.createElement("div");
 		panel.className = "detail-panel";
 		const title = document.createElement("h4");
-		title.textContent = t("geo.regions", { name: item.name });
+		title.textContent = t(isUmami(client) ? "geo.cities" : "geo.regions", { name: item.name });
 		panel.appendChild(title);
 		row.appendChild(panel);
 		let rows;

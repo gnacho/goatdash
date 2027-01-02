@@ -35,7 +35,7 @@ export function homeSiteList() {
 	const children = sitesList.filter((s) => s.parent);
 	const mk = (s: any, isAccount: any) => {
 		const cname = s.cname || s.code || "";
-		return { site: s, isAccount, cname, name: legibleSiteName(cname) };
+		return { site: s, isAccount, cname, name: s.display_name || legibleSiteName(cname) };
 	};
 	return [...(root ? [mk(root, true)] : []), ...children.map((s) => mk(s, false))];
 }

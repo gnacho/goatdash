@@ -173,6 +173,19 @@ goatdash has no config file. On first load the connect screen asks for two thing
 
 Both are kept in the browser's localStorage and only travel to your GoatCounter instance over HTTPS. Theme, language, selected site and date range are persisted the same way.
 
+### Umami
+
+goatdash can also read from [Umami](https://umami.is/) 3.6 or later. Enter the URL of Umami and an API key (Settings, API keys) in the same connection screen; goatdash recognises the key and lists every website its user can read. An API key acts as its user, so create it with a view-only one.
+
+What changes with Umami:
+
+- Every figure is **visitors**, because that is what the Umami API counts in its lists. GoatCounter counts visits, so the two will not match for the same site.
+- Countries open into cities, browsers have no versions, and events are only a total.
+- Site settings, notes, goals, sessions, and entry and exit pages are not available.
+- A website that Umami lists but does not let the key read shows an error in its card, and the rest keep working.
+
+With a Content Security Policy, `connect-src` only needs the Umami domain.
+
 ### Multi-site across domains
 
 For several sites on one GoatCounter account, each site needs its own domain, and every domain points at the same GoatCounter. GoatCounter resolves the site from the Host header, which is core behavior, so the official binary is enough. The dashboard reads the site list from `/api/v0/sites` and queries each site at `https://<its-domain>/api/...`.

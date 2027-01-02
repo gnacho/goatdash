@@ -199,6 +199,7 @@ async function loadHomeTotal(e: any, start: any, end: any, token: any, force: an
 	try {
 		const total = await client.request(`/api/v0/stats/total${homeQS(start, end)}`, {
 			site,
+			summary: true,
 			cacheKey: `s:${site || "@"}:home:total`,
 			forceRefresh: !!force,
 		});
@@ -227,6 +228,7 @@ async function loadHomeSeries(e: any, start: any, end: any, token: any) {
 	try {
 		const hits = await client.request(`/api/v0/stats/hits${homeQS(start, end)}&limit=20`, {
 			site,
+			summary: true,
 			cacheKey: `s:${site || "@"}:home:hits`,
 			cacheTTL: 360_000,
 		});
@@ -248,6 +250,7 @@ async function loadHomeTrend(e: any, start: any, end: any, token: any) {
 	try {
 		const prev = await client.request(`/api/v0/stats/total${homeQS(pStart, start)}`, {
 			site,
+			summary: true,
 			cacheKey: `s:${site || "@"}:home:prev:${end.toISOString()}`,
 			cacheTTL: 3600_000,
 		});

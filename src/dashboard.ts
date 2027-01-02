@@ -32,6 +32,7 @@ import { loadExtras, resetExtras } from "./load-extras";
 import { renderExtras } from "./render/behavior";
 import { initNotes, renderNotes } from "./notes";
 import { markBooted } from "./boot-status";
+import { isUmami } from "./umami";
 
 export function loadDashboard() {
 	$("#connect-screen").hidden = true;
@@ -57,7 +58,8 @@ export function loadDashboard() {
 	initFooter();
 	syncAutoRefresh();
 	const ssBtn = $("#site-settings-btn");
-	if (ssBtn) ssBtn.hidden = demoMode;
+	if (ssBtn) ssBtn.hidden = demoMode || isUmami(client);
+	$("#event-filter-btn").hidden = isUmami(client);
 	if (demoMode) { showHome(); return; }
 	window.addEventListener("hashchange", () => { applyHash(); });
 	loadSiteSelector().then(() => {

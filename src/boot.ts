@@ -7,7 +7,7 @@ import { $ } from "./dom";
 import { CACHE_PRUNE_MS, STORAGE_KEY, pruneCache } from "./settings";
 import { client, currentSite, lang, setClient, setConfig, setCurrentSite, setDemoMode, theme } from "./state";
 import { THEME_MQ, applyTheme } from "./theme";
-import { APIClient } from "./api";
+import { createClient } from "./umami";
 import { isSafeBaseUrl, isSafeHostname, siteBaseUrl } from "./security";
 import { syncTopbarHeight } from "./home";
 import { applyLang } from "./lang";
@@ -55,7 +55,7 @@ export function boot() {
 					setConfig(cfg);
 					deriveTokenScope();
 					setCurrentSite(cfg.site && isSafeHostname(cfg.site) ? cfg.site : null);
-					setClient(new APIClient(cfg.baseURL, cfg.apiKey));
+					setClient(createClient(cfg.baseURL, cfg.apiKey));
 					client.siteBaseURL = siteBaseUrl(currentSite);
 					client.onRateLimited = (e: any) => showRateBanner(e.retryAfter);
 					setDemoMode(false);
