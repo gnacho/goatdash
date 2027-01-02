@@ -83,8 +83,8 @@ export async function loadData(opts?: any) {
 	// esperar al final dejaría dataLoading pillado para siempre y el
 	// auto-refresh nunca saltaría.
 	setDataLoading(true);
-	cancelledRef.current = true;
-	setCancelledRef({ current: false });
+	cancelledRef.cancelled = true;
+	setCancelledRef({ cancelled: false });
 	const current = cancelledRef;
 	setLastDatasets({});
 	setLastPrevTotalData(null);
@@ -224,7 +224,7 @@ export async function loadData(opts?: any) {
 		// Al final: con el límite de peticiones por defecto de GoatCounter (4 por
 		// segundo) competirían con las tarjetas de siempre.
 		Promise.all([pPrev, pLang, pRef, pBrowsers, pSystems, pSizes, pLocations, pCampaigns])
-			.then(() => { if (cancelledRef === current) loadExtras(range, force); });
+			.then(() => { if (!current.cancelled) loadExtras(range, force); });
 
 		// Fase secundaria: tendencia (periodo anterior), idiomas y referencias.
 		const [prevRes, langRes, refRes] = await Promise.allSettled([pPrev, pLang, pRef]);
@@ -307,6 +307,7 @@ export async function loadData(opts?: any) {
 				}
 			}),
 		]);
+		if (current.cancelled) return;
 
 		// Tras pintar el sitio activo (incluidas las tarjetas lazy), calienta
 		// en segundo plano la caché del resto de sitios. Va al FINAL
@@ -317,6 +318,7 @@ export async function loadData(opts?: any) {
 		precacheSites();
 		updateFreshness();
 	} catch (e: any) {
+		if (current.cancelled) return; // dataLoading ya es de la carga nueva
 		setDataLoading(false);
 		if (e.kind === "auth") return handleAuthError(e.message);
 		updateFreshness();
