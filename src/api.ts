@@ -42,6 +42,8 @@ export class APIClient {
 	_resetAt: number;
 	_netFails: Record<string, number>;
 	onRateLimited: ((err: unknown) => void) | null = null;
+	// Set for servers that are not GoatCounter (see umami.ts).
+	adapter: ((endpoint: string, site: string | null | undefined, method: string, summary: boolean) => Promise<any>) | null = null;
 	constructor(baseURL: string, apiKey: string) {
 		this.baseURL = baseURL.replace(/\/+$/, "");
 		this.apiKey = apiKey;
@@ -128,14 +130,22 @@ export class APIClient {
 		} catch { /* quota/private mode: non-fatal */ }
 	}
 
-	async _fetchOnce(endpoint: string, site?: string | null, method = "GET", body?: unknown): Promise<any> {
+	async _fetchOnce(endpoint: string, site?: string | null, method = "GET", body?: unknown, summary = false): Promise<any> {
+		if (this.adapter) {
+			const active = site === undefined && this.siteBaseURL ? new URL(this.siteBaseURL).hostname : site;
+			return this.adapter(endpoint, active, method, summary);
+		}
+		return this._send(this._baseFor(site) + endpoint, method, body, endpoint);
+	}
+
+	async _send(url: string, method = "GET", body?: unknown, endpoint = url): Promise<any> {
 		const headers: Record<string, string> = { Authorization: "Bearer " + this.apiKey };
 		if (body !== undefined) headers["Content-Type"] = "application/json";
 		const controller = new AbortController();
 		const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 		let res: Response;
 		try {
-			res = await fetch(this._baseFor(site) + endpoint, {
+			res = await fetch(url, {
 				method,
 				headers,
 				body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -186,13 +196,13 @@ export class APIClient {
 	// (arp242/goatcounter#948). Falla al autenticar, antes de ejecutar nada, así
 	// que repetir una escritura también es seguro. Un 404 real cuesta una
 	// petición más. Va aparte de `retries` porque la conexión usa retries: 0.
-	async _fetchRetrying404(endpoint: string, site?: string | null, method = "GET", body?: unknown): Promise<any> {
+	async _fetchRetrying404(endpoint: string, site?: string | null, method = "GET", body?: unknown, summary = false): Promise<any> {
 		try {
-			return await this._fetchOnce(endpoint, site, method, body);
+			return await this._fetchOnce(endpoint, site, method, body, summary);
 		} catch (e: any) {
 			if (!e || e.kind !== "notfound") throw e;
 			await new Promise((r) => setTimeout(r, NOT_FOUND_RETRY_MS));
-			return this._fetchOnce(endpoint, site, method, body);
+			return this._fetchOnce(endpoint, site, method, body, summary);
 		}
 	}
 
@@ -255,7 +265,7 @@ export class APIClient {
 		return 700 + attempt * 1000 + Math.random() * 200;
 	}
 
-	async request(endpoint: string, { retries = 2, forceRefresh = false, site, priority = "high", signal, cacheKey, cacheTTL, method = "GET", body }: {
+	async request(endpoint: string, { retries = 2, forceRefresh = false, site, priority = "high", signal, cacheKey, cacheTTL, method = "GET", body, summary = false }: {
 	retries?: number;
 	forceRefresh?: boolean;
 	site?: string | null;
@@ -265,6 +275,8 @@ export class APIClient {
 	cacheTTL?: number;
 	method?: string;
 	body?: unknown;
+	/** Only the figures of a home card are needed; GoatCounter ignores it. */
+	summary?: boolean;
 } = {}): Promise<any> {
 		const isWrite = method !== "GET";
 		if (!isWrite && !forceRefresh) {
@@ -284,7 +296,7 @@ export class APIClient {
 			let lastErr: any;
 			for (let attempt = 0; attempt <= retries; attempt++) {
 				try {
-					const data = await this._fetchRetrying404(endpoint, site, method, body);
+					const data = await this._fetchRetrying404(endpoint, site, method, body, summary);
 					this._noteNetResult(this._baseFor(site), false);
 					if (!isWrite) this._writeCache(endpoint, data, site, cacheKey);
 					return data;

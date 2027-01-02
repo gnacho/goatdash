@@ -171,6 +171,19 @@ goatdash no tiene fichero de configuración. En la primera carga, la pantalla de
 
 Ambas se guardan en el localStorage del navegador y solo viajan a tu instancia de GoatCounter por HTTPS. El tema, el idioma, el sitio seleccionado y el rango se persisten igual.
 
+### Umami
+
+goatdash también puede leer de [Umami](https://umami.is/) 3.6 o posterior. Escribe la URL de Umami y una clave API (Settings, API keys) en la misma pantalla de conexión. goatdash reconoce la clave y muestra todas las webs que su usuario puede leer. La clave actúa como su usuario, así que créala con uno de solo lectura.
+
+Qué cambia con Umami:
+
+- Todas las cifras son **visitantes**, porque es lo que cuenta la API de Umami en sus listas. GoatCounter cuenta visitas, así que no coincidirán para el mismo sitio.
+- Los países se abren en ciudades, los navegadores no tienen versiones y de los eventos solo hay un total.
+- No están disponibles los ajustes de sitio, las notas, los objetivos, las sesiones ni las páginas de entrada y salida.
+- Una web que Umami lista pero no deja leer a la clave muestra un error en su tarjeta, y el resto sigue funcionando.
+
+Con una Content Security Policy, `connect-src` solo necesita el dominio de Umami.
+
 ### Multi-sitio entre dominios
 
 Para varios sitios en una misma cuenta de GoatCounter, cada sitio necesita su propio dominio, y todos los dominios apuntan al mismo GoatCounter. GoatCounter resuelve el sitio con el header Host, que es su mecanismo core, así que el binario oficial es suficiente. El dashboard lee la lista de sitios de `/api/v0/sites` y consulta cada sitio en `https://<su-dominio>/api/...`.

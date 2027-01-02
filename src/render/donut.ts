@@ -3,9 +3,10 @@ import { currentLang } from "../lang";
 import { t } from "../i18n/index";
 import { fmtNum } from "../util";
 import { iconEl } from "../icons";
-import { donutState, lastDatasets, softTick } from "../state";
+import { client, donutState, lastDatasets, softTick } from "../state";
 import { clearTooltips, emptyEl, showTooltip } from "./cards";
 import { truncatedNote } from "./lists";
+import { unitKey } from "../umami";
 
 export function renderDonut(container: any, items: any, { total, page, onDrill, iconFor = null, collapse = true, more = false }: {
 	total?: number;
@@ -88,7 +89,7 @@ export function renderDonut(container: any, items: any, { total, page, onDrill, 
 		const centerNum = document.createElement("span");
 		centerNum.textContent = fmtNum(totalCount);
 		const centerLabel = document.createElement("small");
-		centerLabel.textContent = t("kpi.visits");
+		centerLabel.textContent = t(unitKey(client, "kpi.visits"));
 		center.replaceChildren(centerNum, centerLabel);
 		chartWrap.appendChild(center);
 		wrap.appendChild(chartWrap);

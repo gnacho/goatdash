@@ -6,7 +6,7 @@ import { $ } from "./dom";
 import { STORAGE_KEY, safeStore } from "./settings";
 import { t } from "./i18n/index";
 import { config, currentSite, setClient, setConfig, setCurrentSite, setDemoMode } from "./state";
-import { APIClient } from "./api";
+import { createClient } from "./umami";
 import { loadFixtures } from "./demo";
 import { normalizeServerUrl, siteBaseUrl } from "./security";
 
@@ -32,7 +32,7 @@ export function initConnect() {
 				throw new Error(e && e.message === "https" ? t("connect.httpsRequired") : t("connect.urlBad"));
 			}
 			if (!keyRaw) throw new Error(t("connect.keyRequired"));
-			const c = new APIClient(baseURL, keyRaw);
+			const c = createClient(baseURL, keyRaw);
 			// /api/v0/test existe exactamente para esto: valida el token y los
 			// permisos pedidos sin tocar ningún dato. Con `perm` el servidor
 			// responde 403 cuando el token es válido pero le falta el permiso,

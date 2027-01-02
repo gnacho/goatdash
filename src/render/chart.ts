@@ -1,5 +1,5 @@
 // Traffic chart: axes, hover overlay, hot reuse between refreshes.
-import { chartAnimState, chartCompare, chartNotes, currentPreset, lastChartData, lastChartDays, lastPrevTotalData, setChartAnimState } from "../state";
+import { chartAnimState, chartCompare, chartNotes, client, currentPreset, lastChartData, lastChartDays, lastPrevTotalData, setChartAnimState } from "../state";
 import { Kpi } from "../types";
 import { $ } from "../dom";
 import { t } from "../i18n/index";
@@ -10,6 +10,7 @@ import { bucketKey, buildTotalSeries, effectiveGroup, metricSeries } from "../se
 import { clearTooltips, emptyEl, showTooltip } from "./cards";
 import type { TooltipPart } from "./cards";
 import { getChartTooltipPosition } from "./chart-tooltip";
+import { unitKey } from "../umami";
 
 export function refreshTrafficChart() {
 	if (!lastChartData) return;
@@ -18,7 +19,7 @@ export function refreshTrafficChart() {
 }
 export function updateTrafficHead() {
 	const h = $("#traffic-title");
-	if (h) h.textContent = t("card.traffic");
+	if (h) h.textContent = t(unitKey(client, "card.traffic"));
 	updateCompareUI();
 }
 
@@ -49,9 +50,9 @@ export function renderKPIs(data: any, prevTotal: any) {
 	const pathsCapped = !!data.hits.more;
 
 	const kpis: Kpi[] = [
-		{ label: t("kpi.visits"), value: fmtNum(totalNum), num: totalNum, sub: `${trend !== null ? fmtPct(trend) + " " : ""}${t("kpi.vsPrev")} ${presetLabel(currentPreset)}`, trend },
-		{ label: t("kpi.perDay"), value: fmtNum(perDay), num: perDay, sub: `${t("kpi.perDaySub")} · ${presetLabel(currentPreset)}` },
-		{ label: t("kpi.toppage"), value: top.name, string: true, sub: t("kpi.hits", { n: fmtNum(top.count) }) },
+		{ label: t(unitKey(client, "kpi.visits")), value: fmtNum(totalNum), num: totalNum, sub: `${trend !== null ? fmtPct(trend) + " " : ""}${t("kpi.vsPrev")} ${presetLabel(currentPreset)}`, trend },
+		{ label: t("kpi.perDay"), value: fmtNum(perDay), num: perDay, sub: `${t(unitKey(client, "kpi.perDaySub"))} · ${presetLabel(currentPreset)}` },
+		{ label: t("kpi.toppage"), value: top.name, string: true, sub: t(unitKey(client, "kpi.hits"), { n: fmtNum(top.count) }) },
 		{ label: t("kpi.paths"), value: (pathsCapped ? "≥ " : "") + fmtNum(pathRows), num: pathRows, sub: t(pathsCapped ? "kpi.distinctCapped" : "kpi.distinct") },
 		{ label: t("kpi.events"), value: fmtNum(data.total.total_events ?? 0), num: data.total.total_events ?? 0, sub: presetLabel(currentPreset) },
 		{ label: t("kpi.lastHour"), value: lastHourVisitors(data.total), num: Number(lastHourVisitors(data.total)) || 0, sub: t("kpi.lastHourSub"), live: true },
@@ -366,7 +367,7 @@ function renderTrafficChart(data: any, group: any) {
 		const parts: TooltipPart[] = [
 			{ text: formatTooltipDate(s.ts, h.group), className: "tt-date", tag: "div" },
 			{ text: fmtNum(s.count), className: "tt-num" },
-			` ${t("kpi.visits")}`,
+			` ${t(unitKey(client, "kpi.visits"))}`,
 		];
 		const pv = h.prevAt(best);
 		if (pv) parts.push({ br: true }, { text: fmtNum(pv.count), className: "tt-num" }, ` ${t("chart.previous")}`);
