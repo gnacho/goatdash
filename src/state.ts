@@ -18,7 +18,7 @@ export let customStart = "", customEnd = "";
 export let lastUpdatedAt: number | null = null;
 export let progress = { fired: 0, done: 0 };
 export let inFlightRetries = new Set<string>();
-export let cancelledRef: { current: boolean; cancelled?: boolean } = { current: false };
+export let cancelledRef: { cancelled: boolean } = { cancelled: false };
 export let expandedPage: string | null = null;
 export let detailData: Record<string, any[]> = {};      // { key: [{name,count}] }
 export let highlightCode: string | null = null;

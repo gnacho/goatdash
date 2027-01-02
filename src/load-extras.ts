@@ -17,7 +17,7 @@ export function resetExtras() {
 export async function loadExtras(range: any, force: boolean) {
 	if (extrasSupported === false) return;
 	const load = cancelledRef;
-	const stale = () => cancelledRef !== load;
+	const stale = () => load.cancelled;
 	const eps = buildExtraEndpointSet(range);
 	const data: Record<string, any> = {};
 	const get = async (key: string) => {
